@@ -42,7 +42,8 @@ The Mac app opens on its own when the Mac is idle. This web version is a page yo
 - The **♥ button** (below the ⤓ download button) adds the photo on screen too; it fills in red. Press it again to remove the photo. On a keyboard, **L** does the same.
 - In Settings, **♥ Favorites** is the first category, with the number of photos you've saved. Tick it alone for a **Favorites-only slideshow**, or with other categories to mix your favorites in.
 - Each favorite keeps its credit, location and links, and the credit reads "♥ Favorites · Nature" (or whichever category it came from).
-- Favorites are saved in this browser (up to 1,000), like your settings, so each device keeps its own list. The Mac app has its own Favorites.
+- Favorites are saved in this browser (up to 1,000), like your settings, so each device keeps its own list.
+- **Move them between devices and the Mac app:** in Settings, **Export ♥ Favorites** downloads *Nature Frames Favorites.json*; **Import ♥ Favorites…** adds the photos from such a file, made by another browser or by the Mac app (Settings › Export ♥ Favorites there). Only photos you don't have yet are added, so importing twice is harmless.
 
 ### Download
 - The ⤓ button (below the ⚙︎ gear) downloads the full-size photo through **Unsplash's own download link**, which credits the photographer.
@@ -66,7 +67,7 @@ Saved in each visitor's own browser. The first visit opens Settings so you can p
 - It doesn't start on its own when the computer is idle; browsers can't do that.
 - No best-guess locations for photos without one: on a public site that would spend the owner's Anthropic credit.
 - Download goes through Unsplash's download link instead of saving to a folder.
-- Favorites are kept separately: in each browser here, and on the Mac in the app.
+- Favorites are kept separately in each browser and in the Mac app, but move between them with Export and Import.
 
 ## How it works
 Visitors never call the Unsplash API and the access key never reaches a browser.

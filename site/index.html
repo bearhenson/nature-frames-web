@@ -115,6 +115,12 @@
 
       <h3>Categories <small>Unsplash topics · ♥ Favorites shows the photos you loved · none checked shows them all</small></h3>
       <div id="topics" class="grid"></div>
+      <div class="fav-transfer">
+        <button type="button" id="fav-export" title="Save your Favorites as a file, to import in the Mac app or another browser">Export ♥ Favorites</button>
+        <button type="button" id="fav-import" title="Add the Favorites from a file exported by the Mac app or another browser">Import ♥ Favorites…</button>
+        <input type="file" id="fav-file" accept=".json,application/json" hidden>
+        <small id="fav-note"></small>
+      </div>
 
       <h3>Transition <small>how one photo gives way to the next</small></h3>
       <div class="segmented" id="transition"></div>

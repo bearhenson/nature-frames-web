@@ -104,6 +104,68 @@ function toggleFavorite() {
   updateFavoritesLabel();
 }
 
+// --- Moving Favorites between the website and the Mac app -------------------
+// Both read and write the same file ("Nature Frames Favorites.json"): the
+// photos' details as kept here, plus the category each came from. Importing
+// adds only the photos not already in Favorites.
+
+const FAVORITES_FORMAT = "nature-frames-favorites";
+
+function exportFavorites() {
+  if (!favorites.length) return favNote("No Favorites to export yet.");
+  const file = {
+    format: FAVORITES_FORMAT, version: 1, app: "Nature Frames Web", exported: new Date().toISOString(),
+    favorites: favorites.map(({ from, ...p }) => ({ ...p, category: from ?? null })),
+  };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: "application/json" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: "Nature Frames Favorites.json" });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  favNote(`Exported ${favorites.length} ${favorites.length === 1 ? "photo" : "photos"}. Import the file in the Mac app's Settings.`);
+}
+
+async function importFavorites(file) {
+  let list;
+  try {
+    const data = JSON.parse(await file.text());
+    if (data?.format !== FAVORITES_FORMAT || !Array.isArray(data.favorites)) throw new Error();
+    list = data.favorites;
+  } catch {
+    return favNote("That isn't a Nature Frames Favorites file.");
+  }
+  const str = (v) => (typeof v === "string" ? v : null);
+  const have = new Set(favorites.map((p) => p.id));
+  const added = [];
+  for (const p of list) {
+    const raw = str(p?.raw), page = str(p?.page), profile = str(p?.profile), id = str(p?.id);
+    // Only Unsplash photos, linking to Unsplash.
+    if (!id || have.has(id) || !raw?.startsWith("https://images.unsplash.com/")
+        || !page?.startsWith("https://unsplash.com/") || !profile?.startsWith("https://unsplash.com/")) continue;
+    const loc = p.location && str(p.location.name)
+      ? { name: p.location.name, ...(typeof p.location.lat === "number" && typeof p.location.lng === "number" && { lat: p.location.lat, lng: p.location.lng }) }
+      : null;
+    added.push({
+      id, title: str(p.title) || "Untitled", color: str(p.color) || "#222",
+      w: Number(p.w) || 3, h: Number(p.h) || 2, raw, page,
+      name: str(p.name) || "Unknown", username: str(p.username) || "", profile, location: loc,
+      from: str(p.category) || undefined,
+    });
+    have.add(id);
+  }
+  if (!added.length) return favNote("Nothing new: those are already in Favorites.");
+  favorites = [...favorites, ...added].slice(0, FAVORITES_KEEP);
+  saveFavorites();
+  catalogue.photos.favorites = favorites;
+  delete feed.decks.favorites;
+  updateHeart();
+  updateFavoritesLabel();
+  favNote(`Added ${added.length} ${added.length === 1 ? "photo" : "photos"} to Favorites.`);
+}
+
+function favNote(text) { $("fav-note").textContent = text; }
+
 function updateHeart() {
   const on = !!current && isFavorite(current.photo);
   const b = $("favorite");
@@ -977,6 +1039,9 @@ $("fullscreen").onclick = fullscreenButton;
 $("gear").onclick = () => (settingsOpen() ? closeSettings() : openSettings());
 $("download").onclick = download;
 $("favorite").onclick = toggleFavorite;
+$("fav-export").onclick = exportFavorites;
+$("fav-import").onclick = () => $("fav-file").click();
+$("fav-file").onchange = (e) => { const f = e.target.files?.[0]; if (f) importFavorites(f); e.target.value = ""; };
 $("done").onclick = closeSettings;
 $("settings").addEventListener("click", (e) => { if (e.target.id === "settings") closeSettings(); });
 

@@ -56,6 +56,7 @@ Saved in each visitor's own browser. The first visit opens Settings so you can p
 - **Transition**: Cross-fade, Fade to Black, Slide, Push or Zoom.
 - **Filter**: Original, Ansel Adams, Sepia, Moody, Faded Film or Vintage.
 - **Clock**: Off, Time, or Time and date, shown small in the bottom-right corner (top-left on phones in portrait). It follows the device's 12- or 24-hour setting.
+- **Night mode**: Off, from 9 PM to 7 AM, 10 PM to 6 AM, 11 PM to 7 AM, or Always. During those hours the photos **dim** and **darker scenes** are picked (by each photo's main colour), so a phone, iPad or laptop can sit by the bed or in the kitchen as a photo frame. The credit and buttons dim too.
 
 ### Offline
 - The page keeps the last 100 photos shown on each device. If the connection drops, the slideshow carries on with them.

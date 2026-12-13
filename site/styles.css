@@ -166,6 +166,8 @@ select option { color: #000; }
   #clock-time { font-size: 30px; }
   #clock-date { font-size: 13px; }
 }
+/* Night mode: the words and buttons dim with the photos. */
+body.night #credit, body.night #chrome, body.night #links { filter: brightness(0.75); }
 
 /* --- iPhone, iPad and small laptops -------------------------------------- */
 html, body { height: 100dvh; }

@@ -30,7 +30,14 @@ The Mac app opens on its own when the Mac is idle. This web version is a page yo
 
 ### Keyboard and mouse
 - **←** and **→**: previous and next photo (← goes back through the last 12).
+- **L**: add the photo to Favorites, or remove it.
 - **F**: full screen. **Esc** or **Space**: stop the slideshow (Esc also leaves full screen, or closes Settings); Space, Enter or Esc resumes.
+
+### Favorites (♥)
+- The **♥ button** (below the ⤓ download button) adds the photo on screen to your **Favorites**; it fills in red. Press it again to remove the photo. On a keyboard, **L** does the same.
+- In Settings, **♥ Favorites** is the first category, with the number of photos you've saved. Tick it alone for a **Favorites-only slideshow**, or with other categories to mix your favorites in.
+- Each favorite keeps its credit, location and links, and the credit reads "♥ Favorites · Nature" (or whichever category it came from).
+- Favorites are saved in this browser (up to 1,000), like your settings, so each device keeps its own list. The Mac app has its own Favorites.
 
 ### Download
 - The ⤓ button (below the ⚙︎ gear) downloads the full-size photo through **Unsplash's own download link**, which credits the photographer.
@@ -51,6 +58,7 @@ Saved in each visitor's own browser. The first visit opens Settings so you can p
 - It doesn't start on its own when the computer is idle; browsers can't do that.
 - No best-guess locations for photos without one: on a public site that would spend the owner's Anthropic credit.
 - Download goes through Unsplash's download link instead of saving to a folder.
+- Favorites are kept separately: in each browser here, and on the Mac in the app.
 
 ## How it works
 Visitors never call the Unsplash API and the access key never reaches a browser.

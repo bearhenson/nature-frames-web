@@ -86,6 +86,9 @@ body.hint:not(.controls) #chrome .round, body.hint:not(.controls) #note { visibi
   font-size: 18px; transition: background 0.2s, border-color 0.2s;
 }
 .round:hover { background: rgba(255,255,255,0.22); border-color: rgba(255,255,255,0.4); }
+/* The heart fills in when the photo is a favorite. */
+#favorite[aria-pressed="true"] svg { fill: #ff5a6e; stroke: #ff5a6e; }
+#favorites-count { opacity: 0.65; font-size: 12px; }
 
 #status {
   position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 620px;

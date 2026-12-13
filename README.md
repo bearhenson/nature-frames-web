@@ -55,6 +55,7 @@ Saved in each visitor's own browser. The first visit opens Settings so you can p
 - **Categories**: Nature, Travel, Animals, **NASA** (NASA's own Unsplash account), Wallpapers, Architecture, Street Photography, People, Film, Textures and more. None checked shows them all.
 - **Transition**: Cross-fade, Fade to Black, Slide, Push or Zoom.
 - **Filter**: Original, Ansel Adams, Sepia, Moody, Faded Film or Vintage.
+- **Clock**: Off, Time, or Time and date, shown small in the bottom-right corner (top-left on phones in portrait). It follows the device's 12- or 24-hour setting.
 
 ### Offline
 - The page keeps the last 100 photos shown on each device. If the connection drops, the slideshow carries on with them.

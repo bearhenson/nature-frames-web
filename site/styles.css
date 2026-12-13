@@ -146,6 +146,27 @@ select option { color: #000; }
   #credit, #shade { transition: none; }
 }
 
+/* The optional clock: bottom-right, small; top-left on phones in portrait,
+   where the credit uses the whole bottom. */
+#clock {
+  position: fixed; text-align: right; pointer-events: none;
+  right: max(48px, 4vw, calc(env(safe-area-inset-right) + 20px));
+  bottom: max(40px, 5vh, calc(env(safe-area-inset-bottom) + 20px));
+  text-shadow: 0 1px 12px rgba(0,0,0,0.6);
+}
+#clock[hidden] { display: none; }
+#clock-time { font: 300 clamp(30px, 3.4vw, 48px)/1 var(--serif); opacity: 0.92; }
+#clock-date { font-size: 15px; font-weight: 500; letter-spacing: 0.02em; opacity: 0.85; margin-top: 6px; }
+#clock-date:empty { display: none; }
+@media (max-width: 640px) {
+  #clock {
+    right: auto; bottom: auto; text-align: left;
+    left: calc(env(safe-area-inset-left) + 20px); top: calc(env(safe-area-inset-top) + 16px);
+  }
+  #clock-time { font-size: 30px; }
+  #clock-date { font-size: 13px; }
+}
+
 /* --- iPhone, iPad and small laptops -------------------------------------- */
 html, body { height: 100dvh; }
 body {

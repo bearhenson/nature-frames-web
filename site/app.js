@@ -129,7 +129,8 @@ async function preload(item, quick = false) {
   const img = new Image();
   img.alt = item.photo.title;
   img.decoding = "async";
-  img.src = imageURL(item.photo, quick);
+  // Going back or forward reuses the exact image already downloaded.
+  img.src = item.src || imageURL(item.photo, quick);
   await img.decode();
   return img;
 }
@@ -140,10 +141,49 @@ let upcoming = null; // { item, img: Promise<Image|null> }
 function prepareNext() {
   if (upcoming || forward.length) return;
   const item = feed.next();
-  upcoming = item ? { item, img: preload(item).catch(() => null) } : null;
+  if (!item) { upcoming = null; return; }
+  const u = { item, img: preload(item).catch(() => null), loaded: null };
+  u.img.then((img) => { u.loaded = img; });
+  upcoming = u;
 }
 
-async function show(item, { backward = false, ready = null, quick = false } = {}) {
+// While a finger drags the photo, the next (or previous) one peeks in from
+// the side, as in the Photos app.
+let peek = null; // { el, dir }
+function showPeek(dir, dx) {
+  if (!peek || peek.dir !== dir) {
+    clearPeek();
+    let img = null, photo = null, src = null;
+    if (dir > 0) {
+      if (forward.length) ({ photo, src } = forward[forward.length - 1]);
+      else if (upcoming?.loaded) { img = upcoming.loaded.cloneNode(); photo = upcoming.item.photo; }
+    } else if (history.length) {
+      ({ photo, src } = history[history.length - 1]);
+    }
+    if (!photo) return;
+    if (!img) { img = new Image(); img.src = src || imageURL(photo); }
+    const el = document.createElement("div");
+    el.className = "slide";
+    el.style.background = photo.color;
+    el.appendChild(img);
+    stage.appendChild(el);
+    peek = { el, dir };
+  }
+  peek.el.style.transform = `translateX(${peek.dir * innerWidth + dx}px)`;
+}
+function clearPeek(animateBack = false) {
+  if (!peek) return;
+  const { el, dir } = peek;
+  peek = null;
+  if (animateBack) {
+    el.animate([{ transform: el.style.transform }, { transform: `translateX(${dir * innerWidth}px)` }],
+      { duration: 220, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" }).finished.then(() => el.remove());
+  } else {
+    el.remove();
+  }
+}
+
+async function show(item, { backward = false, ready = null, quick = false, swipe = null } = {}) {
   busy = true;
   let img = ready;
   for (let tries = 0; !img; tries++) {
@@ -161,12 +201,13 @@ async function show(item, { backward = false, ready = null, quick = false } = {}
   el.style.background = item.photo.color;
   el.appendChild(img);
   stage.appendChild(el);
+  if (swipe?.cover) swipe.cover.remove();
   drift(img, item.photo);
   const old = current?.el;
-  await transition(old, el, backward);
+  await transition(old, el, backward, swipe);
   if (old) old.remove();
-  if (current && !backward) history = [...history, current].slice(-HISTORY);
-  current = { ...item, el };
+  if (current && !backward) history = [...history, { photo: current.photo, slug: current.slug, src: current.src }].slice(-HISTORY);
+  current = { ...item, el, src: img.src };
   rememberRecent(item.photo, item.slug);
   renderCredit();
   flashCredit();
@@ -206,10 +247,18 @@ addEventListener("resize", () => {
   }, 300);
 });
 
-function transition(from, to, backward) {
+function transition(from, to, backward, swipe = null) {
   const dir = backward ? -1 : 1;
   const opts = (ms) => ({ duration: ms, easing: "cubic-bezier(0.45, 0, 0.2, 1)", fill: "both" });
   if (!from) return to.animate([{ opacity: 0 }, { opacity: 1 }], opts(1200)).finished;
+  if (swipe) {
+    // A swipe: carry on from where the finger left the photo, like turning a page.
+    const w = innerWidth, x = swipe.offset;
+    const ms = Math.max(260, Math.min(520, (w - Math.abs(x)) / Math.max(swipe.speed, 1.2)));
+    const ease = { duration: ms, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)", fill: "both" };
+    from.animate([{ transform: `translateX(${x}px)` }, { transform: `translateX(${-dir * w}px)` }], ease);
+    return to.animate([{ transform: `translateX(${dir * w + x}px)` }, { transform: "none" }], ease).finished;
+  }
   switch (settings.transition) {
     case "fadeToBlack":
       to.style.opacity = 0;
@@ -231,29 +280,30 @@ function transition(from, to, backward) {
 
 function schedule(seconds = settings.seconds) {
   clearTimeout(timer);
-  timer = setTimeout(() => advance(), seconds * 1000);
+  if (!stopped) timer = setTimeout(() => advance(), seconds * 1000);
 }
 
-async function advance() {
+async function advance(opts = {}) {
+  if (stopped) return;
   if (busy || settingsOpen()) return schedule(5);
-  if (forward.length) return show(forward.pop());
+  if (forward.length) return show(forward.pop(), opts);
   if (upcoming) {
     const u = upcoming;
     upcoming = null;
     busy = true;
     const img = await u.img;
     busy = false;
-    return show(u.item, { ready: img });
+    return show(u.item, { ...opts, ready: img });
   }
   const item = feed.next();
-  if (item) show(item);
+  if (item) show(item, opts);
 }
 
-function goBack() {
+function goBack(opts = {}) {
   if (busy || !history.length) return;
-  forward.push({ photo: current.photo, slug: current.slug });
+  forward.push({ photo: current.photo, slug: current.slug, src: current.src });
   const prev = history.pop();
-  show({ photo: prev.photo, slug: prev.slug }, { backward: true });
+  show({ photo: prev.photo, slug: prev.slug, src: prev.src }, { ...opts, backward: true });
 }
 
 function status(text) {
@@ -329,23 +379,27 @@ function activateControls() {
   clearTimeout(controlsTimer);
   controlsTimer = setTimeout(hideControls, CONTROLS_SECONDS * 1000);
 }
-function hideControls() {
-  if (settingsOpen() || document.querySelector("#chrome:hover, #credit:hover")) {
+function hideControls(now = false) {
+  clearTimeout(controlsTimer);
+  if (!now && (settingsOpen() || document.querySelector("#chrome:hover, #credit:hover"))) {
     controlsTimer = setTimeout(hideControls, 1000);
     return;
   }
   document.body.classList.remove("controls");
   document.body.classList.add("idle");
 }
-const touch = matchMedia("(hover: none)").matches;
+// A touch screen: phones, and iPads even with a keyboard or trackpad attached
+// (iPad Safari reports itself as a Mac, but with touch points).
+const touch = matchMedia("(hover: none)").matches || navigator.maxTouchPoints > 1;
 const canFullscreen = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
 function fullscreenElement() { return document.fullscreenElement || document.webkitFullscreenElement; }
 function updateHint() {
   const full = !!fullscreenElement();
   $("fullscreen").hidden = !canFullscreen;
-  $("hint").textContent = touch ? "Swipe for the previous or next photo   ·   tap to show the controls"
-    : full ? "Press Esc to leave full screen   ·   ← → previous / next photo"
-    : canFullscreen ? "F for full screen   ·   ← → previous / next photo" : "← → previous / next photo";
+  $("hint").textContent = touch ? "Swipe for photos   ·   tap for options   ·   double-tap to stop   ·   hold for Settings"
+    : full ? "Esc leaves full screen   ·   ← → previous / next   ·   Space stops"
+    : canFullscreen ? "F for full screen   ·   ← → previous / next   ·   Esc stops" : "← → previous / next   ·   Esc stops";
+  $("stopped-tip").textContent = touch ? "Double-tap anywhere to resume" : "Press Space or Esc to resume";
   $("fullscreen").title = full ? "Leave full screen (Esc)" : "Full screen (F)";
 }
 function flashHint() {
@@ -521,29 +575,185 @@ function closeSettings() {
 
 // --- Input ------------------------------------------------------------------
 
-addEventListener("mousemove", activateControls);
+// Phones and tablets also send mouse events after a tap; ignore those.
+let lastTouch = 0;
+const fromTouch = () => Date.now() - lastTouch < 800;
+
+addEventListener("mousemove", () => { if (!fromTouch()) activateControls(); });
 addEventListener("keydown", (e) => {
+  if (!$("coach").hidden) { if (e.key === "Escape" || e.key === "Enter") closeCoach(); return; }
   if (settingsOpen()) {
     if (e.key === "Escape") closeSettings();
+    return;
+  }
+  if (stopped) {
+    if (e.key === " " || e.key === "Enter" || e.key === "Escape") { e.preventDefault(); resume(); }
     return;
   }
   if (e.key === "ArrowRight") { advance(); activateControls(); }
   else if (e.key === "ArrowLeft") { goBack(); activateControls(); }
   else if (e.key === "f" || e.key === "F") toggleFullscreen();
-  else if (e.key !== "Escape") activateControls();
-});
-stage.addEventListener("click", activateControls);
-let touchX = null;
-addEventListener("touchstart", (e) => {
-  touchX = e.target.closest("a, button, #settings") ? null : e.touches[0].clientX;
-}, { passive: true });
-addEventListener("touchend", (e) => {
-  if (touchX == null || settingsOpen()) return;
-  const dx = e.changedTouches[0].clientX - touchX;
-  touchX = null;
-  if (Math.abs(dx) > 60) (dx < 0 ? advance : goBack)();
+  else if (e.key === " " || e.key === "Escape") { e.preventDefault(); stop(); }
   else activateControls();
 });
+stage.addEventListener("click", () => { if (!fromTouch()) activateControls(); });
+
+// --- Touch: swipe, tap, double-tap, press and hold --------------------------
+//   Swipe left / right   next / previous photo (the photo follows the finger)
+//   Tap                  show or hide the options
+//   Double-tap           stop the slideshow (and leave full screen)
+//   Press and hold       Settings
+
+const SWIPE_MIN = 60;      // px to count as a swipe
+const SWIPE_FLICK = 0.45;  // px per ms: a quick flick counts even if short
+const TAP_SLOP = 12;       // px a tap may wander
+const DOUBLE_TAP_MS = 300;
+const HOLD_MS = 650;
+
+let gesture = null;        // the touch in progress
+let tapTimer = null, lastTap = null;
+
+function touchTarget(e) {
+  return !e.target.closest("a, button, input, select, label, #settings, #coach .card, #stopped .card");
+}
+
+addEventListener("touchstart", (e) => {
+  lastTouch = Date.now();
+  if (e.touches.length !== 1 || !touchTarget(e) || settingsOpen() || !$("coach").hidden) { gesture = null; return; }
+  const t = e.touches[0];
+  gesture = { x: t.clientX, y: t.clientY, t: Date.now(), dx: 0, dragging: false, held: false, samples: [] };
+  gesture.hold = setTimeout(() => {
+    if (!gesture || gesture.dragging) return;
+    gesture.held = true;
+    navigator.vibrate?.(10);
+    if (stopped) resume();
+    openSettings();
+  }, HOLD_MS);
+}, { passive: true });
+
+addEventListener("touchmove", (e) => {
+  lastTouch = Date.now();
+  if (!gesture || gesture.held) return;
+  const t = e.touches[0];
+  const dx = t.clientX - gesture.x, dy = t.clientY - gesture.y;
+  if (!gesture.dragging) {
+    if (Math.hypot(dx, dy) < TAP_SLOP) return;
+    clearTimeout(gesture.hold);
+    // Mostly sideways: a swipe. Otherwise ignore (no page to scroll).
+    if (Math.abs(dx) < Math.abs(dy) || busy || stopped || !current) { gesture.cancelled = true; return; }
+    gesture.dragging = true;
+  }
+  if (gesture.cancelled) return;
+  e.preventDefault();
+  // Nothing behind to go back to: resist, like a rubber band.
+  const resist = dx > 0 && !history.length;
+  gesture.dx = resist ? dx * 0.25 : dx;
+  gesture.samples.push([Date.now(), t.clientX]);
+  if (gesture.samples.length > 5) gesture.samples.shift();
+  current.el.style.transform = `translateX(${gesture.dx}px)`;
+  if (gesture.dx < 0) showPeek(1, gesture.dx);
+  else if (history.length) showPeek(-1, gesture.dx);
+  else clearPeek();
+}, { passive: false });
+
+addEventListener("touchend", (e) => {
+  lastTouch = Date.now();
+  const g = gesture;
+  gesture = null;
+  if (!g) return;
+  clearTimeout(g.hold);
+  if (g.held) return;
+
+  if (g.dragging && !g.cancelled) {
+    const s = g.samples;
+    const speed = s.length > 1 ? (s[s.length - 1][1] - s[0][1]) / Math.max(1, s[s.length - 1][0] - s[0][0]) : 0;
+    const goNext = g.dx < -SWIPE_MIN || speed < -SWIPE_FLICK;
+    const goPrev = (g.dx > SWIPE_MIN || speed > SWIPE_FLICK) && history.length;
+    const el = current.el;
+    if (goNext || goPrev) {
+      const swipe = { offset: g.dx, speed: Math.abs(speed), cover: peek?.el };
+      peek = null; // show() replaces it with the real slide, in the same place
+      if (swipe.cover) setTimeout(() => swipe.cover.remove(), 8000); // just in case
+      // The photo stays where the finger left it until the next one is ready;
+      // the transition then carries it off. If nothing comes, put it back.
+      setTimeout(() => { if (current?.el === el) el.style.transform = ""; }, 8000);
+      (goNext ? advance : goBack)({ swipe });
+    } else {
+      // Not far enough: settle back.
+      el.animate([{ transform: `translateX(${g.dx}px)` }, { transform: "none" }],
+        { duration: 220, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" });
+      el.style.transform = "";
+      clearPeek(true);
+    }
+    return;
+  }
+  if (g.cancelled) return;
+
+  // A tap. Wait a moment to see whether a second tap follows.
+  const t = e.changedTouches[0];
+  const now = Date.now();
+  if (lastTap && now - lastTap.t < DOUBLE_TAP_MS && Math.hypot(t.clientX - lastTap.x, t.clientY - lastTap.y) < 40) {
+    clearTimeout(tapTimer);
+    lastTap = null;
+    stopped ? resume() : stop();
+    return;
+  }
+  lastTap = { t: now, x: t.clientX, y: t.clientY };
+  clearTimeout(tapTimer);
+  tapTimer = setTimeout(() => {
+    lastTap = null;
+    if (stopped) return;
+    document.body.classList.contains("controls") ? hideControls(true) : activateControls();
+  }, DOUBLE_TAP_MS);
+});
+addEventListener("touchcancel", () => {
+  if (gesture?.dragging && current) current.el.style.transform = "";
+  clearPeek();
+  if (gesture) clearTimeout(gesture.hold);
+  gesture = null;
+});
+
+// --- Stopped: double-tap, Space or Esc ends the slideshow; resume any time --
+
+let stopped = false;
+function stop() {
+  if (stopped || !current) return;
+  stopped = true;
+  clearTimeout(timer);
+  current.el.querySelector("img")?.getAnimations().forEach((a) => a.pause());
+  releaseAwake();
+  awakeUntil = 0;
+  if (fullscreenElement()) toggleFullscreen();
+  hideControls(true);
+  document.body.classList.add("stopped");
+  $("stopped").hidden = false;
+  $("resume").focus();
+}
+function resume() {
+  if (!stopped) return;
+  stopped = false;
+  document.body.classList.remove("stopped");
+  $("stopped").hidden = true;
+  current?.el.querySelector("img")?.getAnimations().forEach((a) => a.play());
+  keepAwake();
+  schedule();
+  flashCredit();
+}
+$("resume").onclick = resume;
+$("stopped-settings").onclick = () => { resume(); openSettings(); };
+
+// --- First visit on a touch screen: a short guide to the gestures ----------
+
+function showCoach() {
+  if (!touch || localStorage.getItem(STORE + "-coached")) return;
+  $("coach").hidden = false;
+}
+function closeCoach() {
+  $("coach").hidden = true;
+  localStorage.setItem(STORE + "-coached", "1");
+  activateControls();
+}
+$("coach-ok").onclick = closeCoach;
 document.addEventListener("fullscreenchange", updateHint);
 document.addEventListener("webkitfullscreenchange", updateHint);
 $("fullscreen").onclick = toggleFullscreen;
@@ -561,6 +771,7 @@ function start() {
   show(item, { quick: true });
   keepAwake();
   flashHint();
+  setTimeout(showCoach, 2500);
   if (offline) note("You're offline. Showing photos seen recently on this device.", 8);
 }
 

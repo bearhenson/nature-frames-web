@@ -20,11 +20,17 @@ The Mac app opens on its own when the Mac is idle. This web version is a page yo
 ### iPhone, iPad and Mac
 - Works in portrait and landscape on iPhone, iPad and Mac. Turning the device adjusts the current photo; text and buttons stay clear of the notch, rounded corners and home bar, and Settings fits small screens.
 - **Full screen on iPhone:** iPhone Safari has no full-screen mode for web pages, so add the site to your Home Screen (Share ⬆︎ → **Add to Home Screen**). Opened from there, it fills the whole screen like an app, with its own icon. On iPad the same works, or use the ⤢ button.
-- Touch screens get bigger buttons; tap to show the controls, swipe to change photos.
+- Touch screens get bigger buttons, and a short guide to the gestures on the first visit.
 
-### Keyboard, mouse and touch
-- **←** and **→**: previous and next photo (← goes back through the last 12). On a phone or tablet, swipe left or right.
-- **F**: full screen. **Esc**: leave full screen, or close Settings.
+### Touch (iPhone and iPad)
+- **Swipe left**: next photo. **Swipe right**: previous photo. The photo follows your finger, and the next or previous one slides in beside it, as in the Photos app. Let go partway to stay on the current photo; a quick flick is enough.
+- **Tap**: show or hide the options (credit, links, Settings, download).
+- **Double-tap**: stop the slideshow (and leave full screen). The photo stays, the screen may sleep, and a card offers **Resume** or **Settings**. Double-tap again to resume.
+- **Press and hold**: open Settings.
+
+### Keyboard and mouse
+- **←** and **→**: previous and next photo (← goes back through the last 12).
+- **F**: full screen. **Esc** or **Space**: stop the slideshow (Esc also leaves full screen, or closes Settings); Space, Enter or Esc resumes.
 
 ### Download
 - The ⤓ button (below the ⚙︎ gear) downloads the full-size photo through **Unsplash's own download link**, which credits the photographer.

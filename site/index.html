@@ -53,6 +53,35 @@
 
   <div id="status" hidden></div>
 
+  <!-- Stopped (double-tap, Space or Esc) -->
+  <div id="stopped" hidden>
+    <div class="card">
+      <h2>Slideshow stopped</h2>
+      <p>The screen can sleep now.</p>
+      <div class="buttons">
+        <button id="resume">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg> Resume
+        </button>
+        <button id="stopped-settings" class="quiet">Settings</button>
+      </div>
+      <p class="tip" id="stopped-tip"></p>
+    </div>
+  </div>
+
+  <!-- First visit on a touch screen: the gestures -->
+  <div id="coach" hidden>
+    <div class="card">
+      <h2>Using Nature Frames</h2>
+      <ul>
+        <li><span class="g">⟷</span><span><b>Swipe</b> left or right for the next or previous photo</span></li>
+        <li><span class="g">●</span><span><b>Tap</b> to show or hide the options</span></li>
+        <li><span class="g">●●</span><span><b>Double-tap</b> to stop the slideshow</span></li>
+        <li><span class="g">◉</span><span><b>Press and hold</b> for Settings</span></li>
+      </ul>
+      <button id="coach-ok">Got it</button>
+    </div>
+  </div>
+
   <!-- Settings -->
   <div id="settings" hidden>
     <div class="panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">

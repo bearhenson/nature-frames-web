@@ -30,7 +30,7 @@ const FILTERS = {
   vintage: ["Vintage", "sepia(0.42) saturate(1.2) contrast(1.08) hue-rotate(-8deg)"],
 };
 
-const defaults = { seconds: 15, awakeMinutes: 10, topics: ["nature"], transition: "crossFade", filter: "original" };
+const defaults = { seconds: 15, awakeMinutes: 10, topics: ["nature"], transition: "crossFade", filter: "original", night: "off" };
 const firstVisit = !localStorage.getItem(STORE);
 const settings = { ...defaults, ...JSON.parse(localStorage.getItem(STORE) || "{}") };
 function saveSettings() { localStorage.setItem(STORE, JSON.stringify(settings)); }
@@ -148,6 +148,8 @@ const feed = {
       const photo = this.decks[slug].pop();
       // The same photo can sit in two categories; don't repeat it soon.
       if (this.recentIds.includes(photo.id) && tries < 30) continue;
+      // Night mode: pass over bright photos (by Unsplash's main colour).
+      if (nightNow() && brightness(photo.color) > 0.45 && tries < 25) continue;
       this.recentIds = [photo.id, ...this.recentIds].slice(0, 30);
       return { photo, slug };
     }
@@ -614,6 +616,11 @@ function buildSettings() {
 
   segmented($("transition"), TRANSITIONS, "transition", () => {});
   segmented($("filter"), Object.entries(FILTERS).map(([k, [t]]) => [k, t]), "filter", applyFilter);
+
+  const night = $("night");
+  night.innerHTML = NIGHTS.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
+  night.value = NIGHTS.some(([v]) => v === settings.night) ? settings.night : "off";
+  night.onchange = () => { settings.night = night.value; saveSettings(); checkNight(); };
 }
 
 function updateFavoritesLabel() {
@@ -651,7 +658,39 @@ function topicsChanged() {
   }, 600);
 }
 
-function applyFilter() { stage.style.filter = FILTERS[settings.filter]?.[1] ?? "none"; }
+function applyFilter() {
+  const base = FILTERS[settings.filter]?.[1] ?? "none";
+  const night = nightNow() ? "brightness(0.62) saturate(0.85)" : "";
+  stage.style.filter = [base === "none" ? "" : base, night].filter(Boolean).join(" ") || "none";
+  document.body.classList.toggle("night", nightNow());
+}
+
+// --- Night mode ---------------------------------------------------------------
+// From a chosen hour, the photos dim and darker scenes are picked: for a
+// bedside or kitchen photo frame. Checked every minute.
+const NIGHTS = [
+  ["off", "Off"], ["21-7", "9 PM to 7 AM"], ["22-6", "10 PM to 6 AM"], ["23-7", "11 PM to 7 AM"], ["always", "Always"],
+];
+function nightNow(at = new Date()) {
+  if (settings.night === "always") return true;
+  const m = /^(\d+)-(\d+)$/.exec(settings.night || "");
+  if (!m) return false;
+  const h = at.getHours(), from = Number(m[1]), to = Number(m[2]);
+  return from > to ? h >= from || h < to : h >= from && h < to;
+}
+// 0 (black) to 1 (white), from a colour such as "#26402b".
+function brightness(hex) {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || "");
+  if (!m) return 0.5;
+  const [r, g, b] = m.slice(1).map((x) => parseInt(x, 16) / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+let wasNight = null;
+function checkNight() {
+  const night = nightNow();
+  if (night !== wasNight) { wasNight = night; applyFilter(); }
+}
+setInterval(checkNight, 60000);
 
 function openSettings() {
   $("settings").hidden = false;

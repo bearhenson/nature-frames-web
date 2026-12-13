@@ -393,9 +393,15 @@ function hideControls(now = false) {
 const touch = matchMedia("(hover: none)").matches || navigator.maxTouchPoints > 1;
 const canFullscreen = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
 function fullscreenElement() { return document.fullscreenElement || document.webkitFullscreenElement; }
+// Opened from a Home Screen icon: already full screen, with no Safari bars.
+const homeScreen = navigator.standalone === true ||
+  matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
 function updateHint() {
   const full = !!fullscreenElement();
-  $("fullscreen").hidden = !canFullscreen;
+  // On iPhone and iPad the button explains the Home Screen (Safari's own full
+  // screen keeps a ✕ on screen that a page can't hide). Not needed when the
+  // site is already open from the Home Screen.
+  $("fullscreen").hidden = homeScreen || !(canFullscreen || touch);
   $("hint").textContent = touch ? "Swipe for photos   ·   tap for options   ·   double-tap to stop   ·   hold for Settings"
     : full ? "Esc leaves full screen   ·   ← → previous / next   ·   Space stops"
     : canFullscreen ? "F for full screen   ·   ← → previous / next   ·   Esc stops" : "← → previous / next   ·   Esc stops";
@@ -415,6 +421,27 @@ function note(html, seconds = 4) {
   clearTimeout(noteTimer);
   noteTimer = setTimeout(() => n.classList.remove("on"), seconds * 1000);
 }
+
+// The full-screen button: on a Mac, straight to full screen. On iPhone and
+// iPad, first a card about the Home Screen, with Safari's full screen as an
+// option where it exists (iPad).
+function fullscreenButton() {
+  if (touch && !fullscreenElement()) {
+    // iPad: Share is at the top right. iPhone: in Safari's toolbar, which
+    // moves between the bottom and the top as the phone turns.
+    const iPad = Math.min(screen.width, screen.height) >= 700;
+    $("fs-where").textContent = iPad ? "at the top right of Safari" : "in Safari's toolbar";
+    $("fs-safari").hidden = !canFullscreen;
+    $("fsinfo").hidden = false;
+    hideControls(true);
+    return;
+  }
+  toggleFullscreen();
+}
+function closeFsInfo() { $("fsinfo").hidden = true; }
+$("fs-ok").onclick = closeFsInfo;
+$("fs-safari").onclick = () => { closeFsInfo(); toggleFullscreen(); };
+$("fsinfo").addEventListener("click", (e) => { if (e.target.id === "fsinfo") closeFsInfo(); });
 
 function toggleFullscreen() {
   const d = document, el = d.documentElement;
@@ -614,7 +641,7 @@ let gesture = null;        // the touch in progress
 let tapTimer = null, lastTap = null;
 
 function touchTarget(e) {
-  return !e.target.closest("a, button, input, select, label, #settings, #coach .card, #stopped .card");
+  return !e.target.closest("a, button, input, select, label, #settings, #coach .card, #stopped .card, #fsinfo");
 }
 
 addEventListener("touchstart", (e) => {
@@ -756,7 +783,7 @@ function closeCoach() {
 $("coach-ok").onclick = closeCoach;
 document.addEventListener("fullscreenchange", updateHint);
 document.addEventListener("webkitfullscreenchange", updateHint);
-$("fullscreen").onclick = toggleFullscreen;
+$("fullscreen").onclick = fullscreenButton;
 $("gear").onclick = () => (settingsOpen() ? closeSettings() : openSettings());
 $("download").onclick = download;
 $("done").onclick = closeSettings;

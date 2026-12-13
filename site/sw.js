@@ -1,6 +1,6 @@
 // Offline support: keeps the page itself, the latest photo list, and the
 // last 100 photos shown, so the slideshow carries on without a connection.
-const SHELL = "nf-shell-v3";
+const SHELL = "nf-shell-v4";
 const PHOTOS = "nf-photos-v1";
 const KEEP_PHOTOS = 100;
 const FILES = ["./", "index.html", "styles.css", "app.js", "icon.svg", "icon-180.png", "icon-512.png", "manifest.webmanifest"];

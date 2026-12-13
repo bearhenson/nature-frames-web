@@ -131,10 +131,12 @@ const feed = {
   turn: [], decks: {}, recentIds: [],
   activeSlugs() {
     const available = catalogue.categories.map((c) => c.slug).filter((s) => catalogue.photos[s]?.length);
-    const chosen = settings.topics.filter((s) => available.includes(s));
-    // None chosen shows every category (Favorites only when picked).
+    // "Right now" stands for the moment that fits the time and season.
+    const now = momentSlug();
+    const chosen = [...new Set(settings.topics.map((s) => (s === "now" ? now : s)))].filter((s) => s && available.includes(s));
+    // None chosen shows every listed category (Favorites only when picked).
     if (chosen.length) return chosen;
-    const all = available.filter((s) => s !== "favorites");
+    const all = available.filter((s) => s !== "favorites" && !isHidden(s));
     return all.length ? all : available;
   },
   reset() { this.turn = []; this.decks = {}; },
@@ -168,6 +170,31 @@ function imageURL(p, quick = false) {
 }
 function withUTM(url) { return url + (url.includes("?") ? "&" : "?") + UTM; }
 function categoryTitle(slug) { return catalogue.categories.find((c) => c.slug === slug)?.title; }
+function isHidden(slug) { return !!catalogue.categories.find((c) => c.slug === slug)?.hidden; }
+/** Where a category's "More … photos" link goes on Unsplash. */
+function categoryURL(cat) {
+  if (cat.user) return `https://unsplash.com/@${cat.user}`;
+  if (cat.query) return `https://unsplash.com/s/photos/${encodeURIComponent(cat.query.split(/\s+/).join("-"))}`;
+  return `https://unsplash.com/t/${cat.slug}`;
+}
+
+// --- Right now: the time of day and the season -----------------------------
+// Sunrise early in the morning, sunset in the evening, the night sky at
+// night, and the season the rest of the day (flipped south of the equator).
+const SOUTH = /^(Australia|Antarctica)\/|^Pacific\/(Auckland|Chatham|Fiji|Tongatapu|Noumea|Efate)|^America\/(Argentina|Sao_Paulo|Santiago|Montevideo|Asuncion|La_Paz|Lima|Punta_Arenas|Bahia|Recife|Fortaleza|Belem|Cuiaba|Campo_Grande|Porto_Velho|Rio_Branco)|^Africa\/(Johannesburg|Maputo|Harare|Lusaka|Windhoek|Gaborone|Maseru|Mbabane|Lubumbashi|Blantyre|Antananarivo)|^Indian\/(Mauritius|Reunion)/;
+function season(at = new Date()) {
+  const south = SOUTH.test(Intl.DateTimeFormat().resolvedOptions().timeZone || "");
+  const names = ["winter", "winter", "spring", "spring", "spring", "summer", "summer", "summer", "autumn", "autumn", "autumn", "winter"];
+  const m = (at.getMonth() + (south ? 6 : 0)) % 12;
+  return names[m];
+}
+function momentSlug(at = new Date()) {
+  const h = at.getHours();
+  const has = (s) => catalogue.photos[s]?.length;
+  const time = h >= 21 || h < 5 ? "moment-night" : h < 9 ? "moment-sunrise" : h >= 17 ? "moment-sunset" : null;
+  const seasonal = `moment-${season(at)}`;
+  return [time, seasonal].find((s) => s && has(s)) ?? null;
+}
 
 // --- Slideshow --------------------------------------------------------------
 
@@ -398,7 +425,7 @@ function renderCredit() {
   const cat = catalogue.categories.find((c) => c.slug === home);
   if (cat && home !== "recent" && home !== "favorites") {
     pills.push([cat.user ? `More ${cat.title} photos` : `More ${cat.title.toLowerCase()} photos`,
-      withUTM(cat.user ? `https://unsplash.com/@${cat.user}` : `https://unsplash.com/t/${home}`)]);
+      withUTM(categoryURL(cat))]);
   }
   for (const [text, url] of pills) {
     const a = link(text, url);
@@ -541,7 +568,7 @@ function creditsNote(p, slug) {
     `- **Photographer:** [${esc(p.name)}](${withUTM(p.profile)}) (more of their work on Unsplash)`,
   ];
   if (cat && slug !== "recent" && slug !== "favorites") {
-    const url = withUTM(cat.user ? `https://unsplash.com/@${cat.user}` : `https://unsplash.com/t/${slug}`);
+    const url = withUTM(categoryURL(cat));
     lines.push(`- **Same category:** [More ${cat.user ? cat.title : cat.title.toLowerCase()} photos on Unsplash](${url})`);
   }
   if (p.location) lines.push(`- **Taken in:** [${esc(p.location.name)}](${$("place").href}) (Google Maps)`);
@@ -594,19 +621,28 @@ function buildSettings() {
 
   const topics = $("topics");
   topics.replaceChildren();
-  for (const c of catalogue.categories) {
+  // Favorites, then "Right now" (when there are photos for it), then the
+  // categories; the time-and-season ones are only reached through Right now.
+  const listed = catalogue.categories.filter((c) => !c.hidden);
+  const hasMoments = catalogue.categories.some((c) => c.hidden && catalogue.photos[c.slug]?.length);
+  if (hasMoments) listed.splice(listed[0]?.slug === "favorites" ? 1 : 0, 0, { slug: "now", title: "Right now" });
+  for (const c of listed) {
     const label = document.createElement("label");
     const box = document.createElement("input");
     box.type = "checkbox";
+    box.dataset.slug = c.slug;
     box.checked = settings.topics.includes(c.slug);
     box.onchange = () => {
-      settings.topics = [...topics.querySelectorAll("input")].map((b, i) => b.checked && catalogue.categories[i].slug).filter(Boolean);
+      settings.topics = [...topics.querySelectorAll("input")].filter((b) => b.checked).map((b) => b.dataset.slug);
       saveSettings();
       topicsChanged();
     };
     if (c.slug === "favorites") {
       label.id = "favorites-label";
       label.append(box, "♥ Favorites ", Object.assign(document.createElement("small"), { id: "favorites-count" }));
+    } else if (c.slug === "now") {
+      label.title = "Sunrise in the morning, sunset in the evening, the night sky at night, and the season in between";
+      label.append(box, "🕰 Right now ", Object.assign(document.createElement("small"), { textContent: "(time of day & season)" }));
     } else {
       label.append(box, c.title);
     }

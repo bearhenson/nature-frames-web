@@ -53,6 +53,7 @@ Saved in each visitor's own browser. The first visit opens Settings so you can p
 - **Time on each photo**: 10, 15 or 20 seconds, then every 30 seconds up to 5 minutes, every minute up to 10, and every 5 minutes up to 30.
 - **Keep the screen awake**: as above.
 - **Categories**: Nature, Travel, Animals, **NASA** (NASA's own Unsplash account), Wallpapers, Architecture, Street Photography, People, Film, Textures and more. None checked shows them all.
+- **🕰 Right now** (a category): photos that suit the moment: **sunrise** early in the morning (5 to 9), **sunset** in the evening (5 PM to 9 PM), **the night sky** at night, and **the season** the rest of the day (spring blossom, summer, autumn leaves, winter snow; flipped for visitors south of the equator, judged by their time zone). Tick it alone or mix it with others. Its photos come from seven extra searches in the photo list; each builder run refreshes two of them in turn, so it costs only about two more API requests every 3 hours.
 - **Transition**: Cross-fade, Fade to Black, Slide, Push or Zoom.
 - **Filter**: Original, Ansel Adams, Sepia, Moody, Faded Film or Vintage.
 - **Clock**: Off, Time, or Time and date, shown small in the bottom-right corner (top-left on phones in portrait). It follows the device's 12- or 24-hour setting.
@@ -69,7 +70,7 @@ Saved in each visitor's own browser. The first visit opens Settings so you can p
 
 ## How it works
 Visitors never call the Unsplash API and the access key never reaches a browser.
-1. Every 3 hours a GitHub Action ([`.github/workflows/publish.yml`](.github/workflows/publish.yml)) runs [`scripts/build-catalogue.mjs`](scripts/build-catalogue.mjs). It fetches 30 fresh photos per category (one request each, about 21 in all) and merges them with the list already on the site, keeping up to 120 per category.
+1. Every 3 hours a GitHub Action ([`.github/workflows/publish.yml`](.github/workflows/publish.yml)) runs [`scripts/build-catalogue.mjs`](scripts/build-catalogue.mjs). It fetches 30 fresh photos per category (one request each, about 21 in all), plus two of the seven "Right now" searches in turn and merges them with the list already on the site, keeping up to 120 per category.
 2. The Action publishes `site/` plus that list (`data/catalogue.json`) to GitHub Pages.
 3. The page reads the list and loads the images straight from Unsplash (hotlinked, as Unsplash asks), which doesn't count against the API limit. So any number of visitors costs no API requests.
 
@@ -84,7 +85,7 @@ python3 -m http.server 8417 --directory site
 Then open http://localhost:8417. Leave out `CATEGORIES` to fetch every category (about 21 requests).
 
 ## About the Unsplash limit
-The key is a "demo" key: 50 API requests an hour, shared with the Mac app if it uses the same key. Each refresh uses about 21, and the builder stops early when fewer than 8 are left, keeping the photos it already has. For a public site Unsplash expects **production access** (free, 5,000 requests an hour): apply from the app's page at [unsplash.com/oauth/applications](https://unsplash.com/oauth/applications).
+The key is a "demo" key: 50 API requests an hour, shared with the Mac app if it uses the same key. Each refresh uses about 23, and the builder stops early when fewer than 8 are left, keeping the photos it already has. For a public site Unsplash expects **production access** (free, 5,000 requests an hour): apply from the app's page at [unsplash.com/oauth/applications](https://unsplash.com/oauth/applications).
 
 ## Credits
 Photos by their photographers on [Unsplash](https://unsplash.com/?utm_source=nature_frames&utm_medium=referral), under the [Unsplash License](https://unsplash.com/license?utm_source=nature_frames&utm_medium=referral). Every photo shows its photographer's name with a link to their profile.

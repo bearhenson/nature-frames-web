@@ -46,6 +46,28 @@ export const CATEGORIES = [
   { slug: "current-events", title: "Current Events" },
 ];
 
+// Photos for the time of day and the season, shown by the "Right now"
+// category (not listed on their own). Each run refreshes only a couple of
+// them, in turn, to spare API requests; empty ones go first.
+export const MOMENTS = [
+  { slug: "moment-sunrise", title: "Sunrise", query: "sunrise landscape" },
+  { slug: "moment-sunset", title: "Sunset", query: "sunset golden hour landscape" },
+  { slug: "moment-night", title: "Night sky", query: "night sky stars" },
+  { slug: "moment-spring", title: "Spring", query: "spring blossom nature" },
+  { slug: "moment-summer", title: "Summer", query: "summer nature landscape" },
+  { slug: "moment-autumn", title: "Autumn", query: "autumn leaves forest" },
+  { slug: "moment-winter", title: "Winter", query: "winter snow landscape" },
+].map((m) => ({ ...m, hidden: true }));
+const MOMENTS_PER_RUN = 2;
+
+/** The moments to refresh this run: empty ones first, then two in turn. */
+function momentsThisRun(previous) {
+  const empty = MOMENTS.filter((m) => !previous.photos?.[m.slug]?.length);
+  const run = Math.floor(Date.now() / (3 * 3600 * 1000));
+  const turn = [0, 1].map((i) => MOMENTS[(run * MOMENTS_PER_RUN + i) % MOMENTS.length]);
+  return [...new Set([...empty, ...turn])].slice(0, Math.max(MOMENTS_PER_RUN, Math.min(empty.length, 4)));
+}
+
 function key() {
   if (process.env.UNSPLASH_ACCESS_KEY) return process.env.UNSPLASH_ACCESS_KEY.trim();
   const env = join(root, ".env");
@@ -92,7 +114,6 @@ function slim(p) {
 async function main() {
   const accessKey = key();
   const only = process.env.CATEGORIES?.split(",").map((s) => s.trim()).filter(Boolean);
-  const wanted = only ? CATEGORIES.filter((c) => only.includes(c.slug)) : CATEGORIES;
 
   // Start from the live site's list (or the local one), so a failed or
   // skipped category keeps the photos it had.
@@ -106,8 +127,10 @@ async function main() {
     previous = JSON.parse(readFileSync(out, "utf8"));
   }
 
+  const ALL = [...CATEGORIES, ...MOMENTS];
+  const wanted = only ? ALL.filter((c) => only.includes(c.slug)) : [...CATEGORIES, ...momentsThisRun(previous)];
   const photos = {};
-  for (const c of CATEGORIES) photos[c.slug] = previous.photos?.[c.slug] ?? [];
+  for (const c of ALL) photos[c.slug] = previous.photos?.[c.slug] ?? [];
 
   let remaining = Infinity;
   for (const c of wanted) {
@@ -117,7 +140,7 @@ async function main() {
     }
     const q = new URLSearchParams({ count: "30", orientation: "landscape", content_filter: "high" });
     if (c.user) q.set("username", c.user);
-    else q.set("query", c.title.toLowerCase().replace(/&/g, " ").split(/\s+/).join(" "));
+    else q.set("query", c.query ?? c.title.toLowerCase().replace(/&/g, " ").split(/\s+/).join(" "));
     try {
       const r = await fetch(`https://api.unsplash.com/photos/random?${q}`, {
         headers: { Authorization: `Client-ID ${accessKey}`, "Accept-Version": "v1" },
@@ -137,8 +160,8 @@ async function main() {
     }
   }
 
-  const categories = CATEGORIES.filter((c) => photos[c.slug].length > 0).map(({ slug, title, user }) =>
-    user ? { slug, title, user } : { slug, title });
+  const categories = ALL.filter((c) => photos[c.slug].length > 0).map(({ slug, title, user, query, hidden }) =>
+    ({ slug, title, ...(user && { user }), ...(query && { query }), ...(hidden && { hidden }) }));
   const catalogue = { generated: new Date().toISOString(), categories, photos };
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, JSON.stringify(catalogue));

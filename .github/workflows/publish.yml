@@ -1,7 +1,7 @@
 # Refreshes the photo list from Unsplash and publishes the site on GitHub Pages.
 # Runs every 3 hours, on every push to main, and on demand (Actions tab ->
-# "Refresh photos and publish" -> Run workflow). Each run uses about 21 of the
-# 50 Unsplash API requests allowed per hour.
+# "Refresh photos and publish" -> Run workflow). Each run uses about 23 of the
+# 50 Unsplash API requests allowed per hour (21 categories, plus 2 for "Right now").
 name: Refresh photos and publish
 
 on:

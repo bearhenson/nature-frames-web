@@ -9,12 +9,18 @@ The Mac app opens on its own when the Mac is idle. This web version is a page yo
 ## Features
 
 ### The slideshow
-- Photos fill the screen with a slow drift and a transition between photos.
+- Photos fill the screen with a slow drift and a transition between photos. On a tall screen (a phone or iPad in portrait), wide photos **pan slowly across** instead, so you see the whole scene.
+- The first photo appears in about a second, and the next one loads in the background while the current one shows, so each change is instant. Images come in modern formats (AVIF or WebP) at standard sizes for speed.
 - **Categories mix**: choose several and they take turns, in a shuffled order.
 - Each new photo shows a short credit: the category, the photo's title, "Photo by … on Unsplash" with links, and **where it was taken** with a link to Google Maps (when the photographer gave a location). Then the credit fades and the photo has the screen to itself.
 - **Full screen** with the ⤢ button or the **F** key. **Esc** leaves full screen.
 - Moving the mouse (or tapping) shows the controls and link buttons for a few seconds: **More by** the photographer, **This photo & related images**, and **More … photos** in the same category. Links open in a new tab, so the slideshow keeps playing.
 - **Keeps the screen awake** for as long as you choose after your last mouse move or tap (5 minutes to 4 hours, or while the page is open), then lets it sleep as usual. Uses the browser's Screen Wake Lock, where available.
+
+### iPhone, iPad and Mac
+- Works in portrait and landscape on iPhone, iPad and Mac. Turning the device adjusts the current photo; text and buttons stay clear of the notch, rounded corners and home bar, and Settings fits small screens.
+- **Full screen on iPhone:** iPhone Safari has no full-screen mode for web pages, so add the site to your Home Screen (Share ⬆︎ → **Add to Home Screen**). Opened from there, it fills the whole screen like an app, with its own icon. On iPad the same works, or use the ⤢ button.
+- Touch screens get bigger buttons; tap to show the controls, swipe to change photos.
 
 ### Keyboard, mouse and touch
 - **←** and **→**: previous and next photo (← goes back through the last 12). On a phone or tablet, swipe left or right.

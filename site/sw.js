@@ -1,9 +1,9 @@
 // Offline support: keeps the page itself, the latest photo list, and the
 // last 100 photos shown, so the slideshow carries on without a connection.
-const SHELL = "nf-shell-v1";
+const SHELL = "nf-shell-v2";
 const PHOTOS = "nf-photos-v1";
 const KEEP_PHOTOS = 100;
-const FILES = ["./", "index.html", "styles.css", "app.js", "icon.svg"];
+const FILES = ["./", "index.html", "styles.css", "app.js", "icon.svg", "icon-180.png", "icon-512.png", "manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

@@ -9,6 +9,7 @@
 - [x] Download through Unsplash's download link, plus a credits note
 - [x] Offline: the last 100 photos shown on each device
 - [x] Works on phones and tablets
+- [x] Tuned for iPhone, iPad and MacBook Air in portrait and landscape: safe areas, compact layouts, panning wide photos on tall screens, Home Screen full-screen app, faster first photo and background loading of the next
 
 ## Milestone 2: going properly public
 - [ ] Apply to Unsplash for production access (5,000 requests an hour)

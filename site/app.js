@@ -6,7 +6,7 @@
 const UTM = "utm_source=nature_frames&utm_medium=referral";
 const STORE = "natureframes-web";
 const CREDIT_SECONDS = 8;     // how long the credit stays on each new photo
-const CONTROLS_SECONDS = 3.5; // how long controls stay after the mouse stops
+const CONTROLS_SECONDS = matchMedia("(hover: none)").matches ? 5 : 3.5; // after the mouse stops, or a tap
 const HISTORY = 12;           // photos ← can go back through
 const OFFLINE_KEEP = 100;     // recently shown photos remembered for offline
 
@@ -104,10 +104,14 @@ const feed = {
   },
 };
 
-function imageURL(p) {
+// Standard widths Unsplash usually has ready, so photos arrive quickly. The
+// first photo uses a smaller one so the slideshow starts fast.
+const WIDTHS = [1080, 1600, 2000, 2400, 3000];
+function imageURL(p, quick = false) {
   const fill = Math.max(innerWidth, innerHeight * (p.w / p.h)) * Math.min(devicePixelRatio || 1, 2);
-  const w = Math.min(3840, Math.max(1200, Math.ceil(fill / 200) * 200));
-  return `${p.raw}${p.raw.includes("?") ? "&" : "?"}w=${w}&q=80&fm=jpg&fit=max`;
+  const w = quick ? Math.min(1600, WIDTHS.find((s) => s >= fill) ?? 1600) : WIDTHS.find((s) => s >= fill) ?? 3000;
+  // auto=format sends AVIF or WebP to browsers that take them: much smaller.
+  return `${p.raw}${p.raw.includes("?") ? "&" : "?"}w=${w}&q=75&auto=format&fit=max`;
 }
 function withUTM(url) { return url + (url.includes("?") ? "&" : "?") + UTM; }
 function categoryTitle(slug) { return catalogue.categories.find((c) => c.slug === slug)?.title; }
@@ -121,20 +125,29 @@ let history = [];          // photos shown, newest last
 let forward = [];          // photos stepped back over, for →
 let timer = null, creditTimer = null, busy = false;
 
-async function preload(item) {
+async function preload(item, quick = false) {
   const img = new Image();
   img.alt = item.photo.title;
   img.decoding = "async";
-  img.src = imageURL(item.photo);
+  img.src = imageURL(item.photo, quick);
   await img.decode();
   return img;
 }
 
-async function show(item, { backward = false } = {}) {
+// The next photo loads in the background while this one shows, so the
+// change is instant.
+let upcoming = null; // { item, img: Promise<Image|null> }
+function prepareNext() {
+  if (upcoming || forward.length) return;
+  const item = feed.next();
+  upcoming = item ? { item, img: preload(item).catch(() => null) } : null;
+}
+
+async function show(item, { backward = false, ready = null, quick = false } = {}) {
   busy = true;
-  let img;
-  for (let tries = 0; ; tries++) {
-    try { img = await preload(item); break; }
+  let img = ready;
+  for (let tries = 0; !img; tries++) {
+    try { img = await preload(item, quick && tries === 0); break; }
     catch {
       // Couldn't load (offline, or removed from Unsplash): try another.
       if (tries > 12 || backward) { busy = false; status("Can't load photos right now. Check the connection; it'll keep trying."); schedule(30); return; }
@@ -148,7 +161,7 @@ async function show(item, { backward = false } = {}) {
   el.style.background = item.photo.color;
   el.appendChild(img);
   stage.appendChild(el);
-  drift(img);
+  drift(img, item.photo);
   const old = current?.el;
   await transition(old, el, backward);
   if (old) old.remove();
@@ -159,15 +172,39 @@ async function show(item, { backward = false } = {}) {
   flashCredit();
   busy = false;
   schedule();
+  prepareNext();
 }
 
-// A slow zoom toward a random point, lasting the photo's whole turn.
-function drift(img) {
+// A slow zoom toward a random point, lasting the photo's whole turn. When a
+// wide photo fills a tall screen (a phone or iPad in portrait), most of it
+// is cropped, so it pans slowly across instead, showing the whole scene.
+function drift(img, photo) {
+  img.getAnimations().forEach((a) => a.cancel());
+  img.style.objectPosition = "";
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const duration = (settings.seconds + 4) * 1000;
+  const overflow = (photo.w / photo.h) / (innerWidth / innerHeight);
+  if (overflow > 1.25) {
+    const [from, to] = Math.random() < 0.5 ? ["0%", "100%"] : ["100%", "0%"];
+    img.animate([{ objectPosition: `${from} 50%`, transform: "scale(1.02)" },
+                 { objectPosition: `${to} 50%`, transform: "scale(1.06)" }],
+      { duration, easing: "ease-in-out", fill: "forwards" });
+    return;
+  }
   img.style.transformOrigin = `${20 + Math.random() * 60}% ${20 + Math.random() * 60}%`;
   img.animate([{ transform: "scale(1)" }, { transform: "scale(1.12)" }],
-    { duration: (settings.seconds + 4) * 1000, easing: "linear", fill: "forwards" });
+    { duration, easing: "linear", fill: "forwards" });
 }
+
+// Turning a phone or iPad: restart the movement to suit the new shape.
+let resizeTimer = null;
+addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    const img = current?.el.querySelector("img");
+    if (img) drift(img, current.photo);
+  }, 300);
+});
 
 function transition(from, to, backward) {
   const dir = backward ? -1 : 1;
@@ -197,9 +234,18 @@ function schedule(seconds = settings.seconds) {
   timer = setTimeout(() => advance(), seconds * 1000);
 }
 
-function advance() {
+async function advance() {
   if (busy || settingsOpen()) return schedule(5);
-  const item = forward.pop() || feed.next();
+  if (forward.length) return show(forward.pop());
+  if (upcoming) {
+    const u = upcoming;
+    upcoming = null;
+    busy = true;
+    const img = await u.img;
+    busy = false;
+    return show(u.item, { ready: img });
+  }
+  const item = feed.next();
   if (item) show(item);
 }
 
@@ -291,10 +337,15 @@ function hideControls() {
   document.body.classList.remove("controls");
   document.body.classList.add("idle");
 }
+const touch = matchMedia("(hover: none)").matches;
+const canFullscreen = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+function fullscreenElement() { return document.fullscreenElement || document.webkitFullscreenElement; }
 function updateHint() {
-  const full = !!document.fullscreenElement;
-  $("hint").textContent = full ? "Press Esc to leave full screen   ·   ← → previous / next photo"
-    : "F for full screen   ·   ← → previous / next photo";
+  const full = !!fullscreenElement();
+  $("fullscreen").hidden = !canFullscreen;
+  $("hint").textContent = touch ? "Swipe for the previous or next photo   ·   tap to show the controls"
+    : full ? "Press Esc to leave full screen   ·   ← → previous / next photo"
+    : canFullscreen ? "F for full screen   ·   ← → previous / next photo" : "← → previous / next photo";
   $("fullscreen").title = full ? "Leave full screen (Esc)" : "Full screen (F)";
 }
 function flashHint() {
@@ -312,8 +363,12 @@ function note(html, seconds = 4) {
 }
 
 function toggleFullscreen() {
-  if (document.fullscreenElement) document.exitFullscreen();
-  else document.documentElement.requestFullscreen?.().catch(() => {});
+  const d = document, el = d.documentElement;
+  if (fullscreenElement()) (d.exitFullscreen || d.webkitExitFullscreen)?.call(d);
+  else {
+    const r = (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el);
+    r?.catch?.(() => {});
+  }
 }
 
 // --- Download: Unsplash's own download link (it credits the photographer) --
@@ -443,6 +498,7 @@ function topicsChanged() {
   topicsTimer = setTimeout(() => {
     feed.reset();
     forward = [];
+    upcoming = null;
     const item = feed.next();
     if (item && !busy) show(item);
   }, 600);
@@ -478,7 +534,9 @@ addEventListener("keydown", (e) => {
 });
 stage.addEventListener("click", activateControls);
 let touchX = null;
-addEventListener("touchstart", (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+addEventListener("touchstart", (e) => {
+  touchX = e.target.closest("a, button, #settings") ? null : e.touches[0].clientX;
+}, { passive: true });
 addEventListener("touchend", (e) => {
   if (touchX == null || settingsOpen()) return;
   const dx = e.changedTouches[0].clientX - touchX;
@@ -487,6 +545,7 @@ addEventListener("touchend", (e) => {
   else activateControls();
 });
 document.addEventListener("fullscreenchange", updateHint);
+document.addEventListener("webkitfullscreenchange", updateHint);
 $("fullscreen").onclick = toggleFullscreen;
 $("gear").onclick = () => (settingsOpen() ? closeSettings() : openSettings());
 $("download").onclick = download;
@@ -499,7 +558,7 @@ function start() {
   const item = feed.next();
   if (!item) { status("No photos yet. Please try again in a little while."); return; }
   status("Loading photos…");
-  show(item);
+  show(item, { quick: true });
   keepAwake();
   flashHint();
   if (offline) note("You're offline. Showing photos seen recently on this device.", 8);

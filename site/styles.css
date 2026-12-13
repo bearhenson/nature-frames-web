@@ -142,3 +142,75 @@ select option { color: #000; }
 @media (prefers-reduced-motion: reduce) {
   #credit, #shade { transition: none; }
 }
+
+/* --- iPhone, iPad and small laptops -------------------------------------- */
+html, body { height: 100dvh; }
+body {
+  touch-action: manipulation;           /* no double-tap zoom */
+  -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+/* Keep text and buttons clear of the notch, rounded corners and home bar. */
+#credit {
+  left: max(48px, 4vw, calc(env(safe-area-inset-left) + 20px));
+  bottom: max(44px, 5vh, calc(env(safe-area-inset-bottom) + 20px));
+}
+#chrome {
+  top: max(28px, calc(env(safe-area-inset-top) + 12px));
+  right: max(32px, calc(env(safe-area-inset-right) + 16px));
+}
+#settings {
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+           max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.panel { max-height: calc(100dvh - 32px); -webkit-overflow-scrolling: touch; }
+#status { width: calc(100% - 48px); }
+#fullscreen[hidden] { display: none; }
+
+/* Touch screens: bigger targets. */
+@media (hover: none) {
+  .round { width: 44px; height: 44px; font-size: 20px; }
+  .pill-link { padding: 9px 15px; }
+  .grid label { padding: 4px 0; }
+  .grid input { width: 20px; height: 20px; }
+  .segmented button { padding: 9px 12px; }
+}
+
+/* Phones in portrait. */
+@media (max-width: 640px) {
+  #credit {
+    left: calc(env(safe-area-inset-left) + 20px); right: calc(env(safe-area-inset-right) + 20px);
+    bottom: calc(env(safe-area-inset-bottom) + 24px); max-width: none;
+  }
+  #title { font-size: 25px; }
+  #byline { font-size: 15px; }
+  #links { gap: 8px; margin-top: 14px; }
+  .pill-link { font-size: 12.5px; }
+  #chrome { top: calc(env(safe-area-inset-top) + 12px); right: calc(env(safe-area-inset-right) + 14px); }
+  .panel { padding: 22px 18px 18px; border-radius: 18px; }
+  .panel h2 { font-size: 26px; }
+  .grid { grid-template-columns: 1fr 1fr; }
+  .segmented button { flex: 1 1 30%; font-size: 13px; padding: 8px 6px; }
+  .footer { flex-direction: column-reverse; align-items: stretch; text-align: center; }
+  #done { padding: 11px 22px; }
+}
+
+/* Short screens: phones in landscape, small laptop windows. */
+@media (max-height: 520px) {
+  #credit { bottom: calc(env(safe-area-inset-bottom) + 14px); max-width: min(640px, 70vw); }
+  #kicker { font-size: 10.5px; }
+  #title { font-size: 21px; margin: 4px 0 2px; }
+  #byline, #place { font-size: 13.5px; }
+  #place { margin-top: 4px; }
+  #links { margin-top: 10px; gap: 8px; }
+  .pill-link { font-size: 12px; padding: 6px 12px; }
+  #chrome { top: calc(env(safe-area-inset-top) + 10px); gap: 8px; }
+  .round { width: 38px; height: 38px; font-size: 18px; }
+  #shade { height: 75vh; }
+  .panel { padding: 18px 24px 16px; }
+  .panel h2 { font-size: 22px; }
+  .panel h3 { margin: 14px 0 7px; font-size: 13px; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 14px; }
+  .footer { margin-top: 16px; }
+}

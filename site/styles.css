@@ -219,29 +219,24 @@ body {
 }
 
 /* --- Stopped screen and the gesture guide -------------------------------- */
-#stopped, #coach {
+#coach {
   position: fixed; inset: 0; display: grid; place-items: center; padding: 24px;
   background: rgba(0, 0, 0, 0.4);
   animation: nf-fade 0.35s var(--ease);
 }
-#stopped[hidden], #coach[hidden] { display: none; }
+#coach[hidden] { display: none; }
 @keyframes nf-fade { from { opacity: 0; } }
-#stopped .card, #coach .card {
+#coach .card {
   width: min(420px, 100%); padding: 26px 28px 22px; border-radius: 22px; text-align: center;
   background: rgba(40, 46, 56, 0.66); border: 1px solid rgba(255,255,255,0.16);
   -webkit-backdrop-filter: blur(28px) saturate(1.5); backdrop-filter: blur(28px) saturate(1.5);
   box-shadow: 0 30px 80px rgba(0,0,0,0.45);
 }
-#stopped h2, #coach h2 { font: 400 26px var(--serif); margin: 0 0 6px; }
-#stopped p { margin: 0; opacity: 0.8; font-size: 14.5px; }
-#stopped .buttons { display: flex; gap: 10px; justify-content: center; margin: 20px 0 14px; }
-#stopped button, #coach-ok {
+#coach h2 { font: 400 26px var(--serif); margin: 0 0 6px; }
+#coach-ok {
   display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer;
   background: var(--blue); border-radius: 999px; padding: 11px 24px; font-size: 16px; min-height: 44px;
 }
-#stopped button svg { fill: currentColor; stroke: none; font-size: 15px; }
-#stopped button.quiet { background: rgba(255,255,255,0.14); }
-#stopped .tip { font-size: 12.5px; opacity: 0.6; }
 #coach ul { list-style: none; padding: 0; margin: 16px 0 22px; text-align: left; display: grid; gap: 14px; }
 #coach li { display: flex; align-items: center; gap: 14px; font-size: 15.5px; line-height: 1.35; }
 #coach .g {
@@ -249,7 +244,6 @@ body {
   background: rgba(255,255,255,0.12); font-size: 15px; letter-spacing: -2px;
 }
 #coach-ok { width: 100%; justify-content: center; }
-body.stopped #credit, body.stopped #shade { opacity: 0 !important; }
 /* The photo handles its own swipes, taps and holds: no page panning, zoom or
    text-selection callout from Safari while dragging. */
 #stage, #shade { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -284,3 +278,30 @@ body.stopped #credit, body.stopped #shade { opacity: 0 !important; }
   #fsinfo h2 { font-size: 21px; margin-bottom: 4px; }
   #fsinfo ol { margin-bottom: 6px; }
 }
+
+/* --- Pause / Play: centre of the screen, shown with the other options ------- */
+#playpause {
+  position: fixed; left: 50%; top: 50%; width: 76px; height: 76px; margin: -38px 0 0 -38px;
+  border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: #fff;
+  background: rgba(20, 24, 30, 0.34); border: 1px solid rgba(255,255,255,0.22);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+  opacity: 0; transform: scale(0.92); pointer-events: none;
+  transition: opacity 0.4s var(--ease), transform 0.4s var(--ease), background 0.2s;
+}
+body.controls #playpause { opacity: 1; transform: none; pointer-events: auto; }
+body:has(#settings:not([hidden])) #playpause, body:has(#coach:not([hidden])) #playpause,
+body:has(#fsinfo:not([hidden])) #playpause { opacity: 0; pointer-events: none; }
+#playpause:hover { background: rgba(40, 46, 56, 0.5); }
+#playpause:active { transform: scale(0.94); }
+#playpause svg { width: 30px; height: 30px; fill: currentColor; stroke: none; }
+#playpause .i-play { display: none; margin-left: 4px; }
+#playpause.is-paused .i-play { display: block; }
+#playpause.is-paused .i-pause { display: none; }
+
+/* --- The heart that pops on a double-tap or double-click ------------------- */
+.heart-pop {
+  position: fixed; width: 110px; height: 110px; pointer-events: none; z-index: 30;
+  filter: drop-shadow(0 6px 24px rgba(0,0,0,0.35));
+}
+.heart-pop svg { width: 100%; height: 100%; fill: #fff; stroke: none; }

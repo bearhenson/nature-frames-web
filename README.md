@@ -24,17 +24,22 @@ The Mac app opens on its own when the Mac is idle. This web version is a page yo
 
 ### Touch (iPhone and iPad)
 - **Swipe left**: next photo. **Swipe right**: previous photo. The photo follows your finger, and the next or previous one slides in beside it, as in the Photos app. Let go partway to stay on the current photo; a quick flick is enough.
-- **Tap**: show or hide the options (credit, links, Settings, download).
-- **Double-tap**: stop the slideshow (and leave full screen). The photo stays, the screen may sleep, and a card offers **Resume** or **Settings**. Double-tap again to resume.
+- **Tap**: show or hide the options: a **Pause** button in the middle, the credit and links, Settings, download and ♥.
+- **Double-tap**: add the photo to **Favorites** (a heart pops where you tapped).
 - **Press and hold**: open Settings.
 
 ### Keyboard and mouse
 - **←** and **→**: previous and next photo (← goes back through the last 12).
-- **L**: add the photo to Favorites, or remove it.
-- **F**: full screen. **Esc** or **Space**: stop the slideshow (Esc also leaves full screen, or closes Settings); Space, Enter or Esc resumes.
+- **Space**: pause or play. **Double-click**: add the photo to Favorites. **L**: add the photo to Favorites, or remove it.
+- **F**: full screen. **Esc**: leave full screen, or close Settings.
+
+### Pause and play
+- Tap the photo (or press **Space** on a Mac) and choose **Pause** in the middle of the screen. The photo stops moving, and the options **stay on screen** while paused; you can still swipe or use ← → to look around.
+- Choose **Play** (the same button): the slideshow carries on and everything fades away.
 
 ### Favorites (♥)
-- The **♥ button** (below the ⤓ download button) adds the photo on screen to your **Favorites**; it fills in red. Press it again to remove the photo. On a keyboard, **L** does the same.
+- **Double-tap** a photo (or **double-click** on a Mac) to add it to your **Favorites**; a heart pops where you tapped.
+- The **♥ button** (below the ⤓ download button) adds the photo on screen too; it fills in red. Press it again to remove the photo. On a keyboard, **L** does the same.
 - In Settings, **♥ Favorites** is the first category, with the number of photos you've saved. Tick it alone for a **Favorites-only slideshow**, or with other categories to mix your favorites in.
 - Each favorite keeps its credit, location and links, and the credit reads "♥ Favorites · Nature" (or whichever category it came from).
 - Favorites are saved in this browser (up to 1,000), like your settings, so each device keeps its own list. The Mac app has its own Favorites.

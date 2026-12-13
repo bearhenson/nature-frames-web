@@ -58,20 +58,11 @@
 
   <div id="status" hidden></div>
 
-  <!-- Stopped (double-tap, Space or Esc) -->
-  <div id="stopped" hidden>
-    <div class="card">
-      <h2>Slideshow stopped</h2>
-      <p>The screen can sleep now.</p>
-      <div class="buttons">
-        <button id="resume">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z"/></svg> Resume
-        </button>
-        <button id="stopped-settings" class="quiet">Settings</button>
-      </div>
-      <p class="tip" id="stopped-tip"></p>
-    </div>
-  </div>
+  <!-- Pause / Play: shown with the other options; stays while paused -->
+  <button id="playpause" aria-label="Pause">
+    <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2"/></svg>
+    <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6c0 .8.9 1.3 1.6.9l10.6-6.8c.6-.4.6-1.3 0-1.7L9.6 4.3C8.9 3.9 8 4.4 8 5.2Z"/></svg>
+  </button>
 
   <!-- iPhone and iPad: full screen from the Home Screen -->
   <div id="fsinfo" hidden>
@@ -97,8 +88,8 @@
       <h2>Using Nature Frames</h2>
       <ul>
         <li><span class="g">⟷</span><span><b>Swipe</b> left or right for the next or previous photo</span></li>
-        <li><span class="g">●</span><span><b>Tap</b> to show or hide the options</span></li>
-        <li><span class="g">●●</span><span><b>Double-tap</b> to stop the slideshow</span></li>
+        <li><span class="g">●</span><span><b>Tap</b> for the options, including <b>Pause</b></span></li>
+        <li><span class="g">♥</span><span><b>Double-tap</b> to add the photo to Favorites</span></li>
         <li><span class="g">◉</span><span><b>Press and hold</b> for Settings</span></li>
       </ul>
       <button id="coach-ok">Got it</button>

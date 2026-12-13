@@ -254,6 +254,7 @@ async function show(item, { backward = false, ready = null, quick = false, swipe
   stage.appendChild(el);
   if (swipe?.cover) swipe.cover.remove();
   drift(img, item.photo);
+  if (paused) img.getAnimations().forEach((a) => a.pause());
   const old = current?.el;
   await transition(old, el, backward, swipe);
   if (old) old.remove();
@@ -331,11 +332,10 @@ function transition(from, to, backward, swipe = null) {
 
 function schedule(seconds = settings.seconds) {
   clearTimeout(timer);
-  if (!stopped) timer = setTimeout(() => advance(), seconds * 1000);
+  if (!paused) timer = setTimeout(() => advance(), seconds * 1000);
 }
 
 async function advance(opts = {}) {
-  if (stopped) return;
   if (busy || settingsOpen()) return schedule(5);
   if (forward.length) return show(forward.pop(), opts);
   if (upcoming) {
@@ -434,6 +434,7 @@ function activateControls() {
 }
 function hideControls(now = false) {
   clearTimeout(controlsTimer);
+  if (paused) return; // the options stay until Play is chosen
   if (!now && (settingsOpen() || document.querySelector("#chrome:hover, #credit:hover"))) {
     controlsTimer = setTimeout(hideControls, 1000);
     return;
@@ -455,10 +456,10 @@ function updateHint() {
   // screen keeps a ✕ on screen that a page can't hide). Not needed when the
   // site is already open from the Home Screen.
   $("fullscreen").hidden = homeScreen || !(canFullscreen || touch);
-  $("hint").textContent = touch ? "Swipe for photos   ·   tap for options   ·   double-tap to stop   ·   hold for Settings"
-    : full ? "Esc leaves full screen   ·   ← → previous / next   ·   Space stops"
-    : canFullscreen ? "F for full screen   ·   ← → previous / next   ·   Esc stops" : "← → previous / next   ·   Esc stops";
-  $("stopped-tip").textContent = touch ? "Double-tap anywhere to resume" : "Press Space or Esc to resume";
+  $("hint").textContent = touch ? "Swipe for photos   ·   tap for options   ·   double-tap to favorite"
+    : full ? "Esc leaves full screen   ·   ← →   ·   Space pauses   ·   double-click to favorite"
+    : canFullscreen ? "F for full screen   ·   ← →   ·   Space pauses   ·   double-click to favorite"
+    : "← → previous / next   ·   Space pauses   ·   double-click to favorite";
   $("fullscreen").title = full ? "Leave full screen (Esc)" : "Full screen (F)";
 }
 function flashHint() {
@@ -617,7 +618,7 @@ function buildSettings() {
 
 function updateFavoritesLabel() {
   const c = $("favorites-count");
-  if (c) c.textContent = favorites.length ? `(${favorites.length})` : "(tap ♥ on a photo to add)";
+  if (c) c.textContent = favorites.length ? `(${favorites.length})` : (touch ? "(double-tap a photo to add)" : "(double-click a photo to add)");
 }
 
 function segmented(el, items, key, changed) {
@@ -678,23 +679,19 @@ addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeSettings();
     return;
   }
-  if (stopped) {
-    if (e.key === " " || e.key === "Enter" || e.key === "Escape") { e.preventDefault(); resume(); }
-    return;
-  }
-  if (e.key === "ArrowRight") { advance(); activateControls(); }
+  if (e.key === " " || e.key === "k" || e.key === "K") { e.preventDefault(); paused ? play() : pause(); }
+  else if (e.key === "ArrowRight") { advance(); activateControls(); }
   else if (e.key === "ArrowLeft") { goBack(); activateControls(); }
   else if (e.key === "f" || e.key === "F") toggleFullscreen();
   else if (e.key === "l" || e.key === "L") { toggleFavorite(); }
-  else if (e.key === " " || e.key === "Escape") { e.preventDefault(); stop(); }
-  else activateControls();
+  else if (e.key !== "Escape") activateControls();
 });
 stage.addEventListener("click", () => { if (!fromTouch()) activateControls(); });
 
 // --- Touch: swipe, tap, double-tap, press and hold --------------------------
 //   Swipe left / right   next / previous photo (the photo follows the finger)
-//   Tap                  show or hide the options
-//   Double-tap           stop the slideshow (and leave full screen)
+//   Tap                  show or hide the options (with Pause); while paused they stay
+//   Double-tap           add the photo to Favorites
 //   Press and hold       Settings
 
 const SWIPE_MIN = 60;      // px to count as a swipe
@@ -707,7 +704,7 @@ let gesture = null;        // the touch in progress
 let tapTimer = null, lastTap = null;
 
 function touchTarget(e) {
-  return !e.target.closest("a, button, input, select, label, #settings, #coach .card, #stopped .card, #fsinfo");
+  return !e.target.closest("a, button, input, select, label, #settings, #coach .card, #fsinfo");
 }
 
 addEventListener("touchstart", (e) => {
@@ -719,7 +716,6 @@ addEventListener("touchstart", (e) => {
     if (!gesture || gesture.dragging) return;
     gesture.held = true;
     navigator.vibrate?.(10);
-    if (stopped) resume();
     openSettings();
   }, HOLD_MS);
 }, { passive: true });
@@ -733,7 +729,7 @@ addEventListener("touchmove", (e) => {
     if (Math.hypot(dx, dy) < TAP_SLOP) return;
     clearTimeout(gesture.hold);
     // Mostly sideways: a swipe. Otherwise ignore (no page to scroll).
-    if (Math.abs(dx) < Math.abs(dy) || busy || stopped || !current) { gesture.cancelled = true; return; }
+    if (Math.abs(dx) < Math.abs(dy) || busy || !current) { gesture.cancelled = true; return; }
     gesture.dragging = true;
   }
   if (gesture.cancelled) return;
@@ -788,15 +784,16 @@ addEventListener("touchend", (e) => {
   if (lastTap && now - lastTap.t < DOUBLE_TAP_MS && Math.hypot(t.clientX - lastTap.x, t.clientY - lastTap.y) < 40) {
     clearTimeout(tapTimer);
     lastTap = null;
-    stopped ? resume() : stop();
+    favoriteAt(t.clientX, t.clientY);
     return;
   }
   lastTap = { t: now, x: t.clientX, y: t.clientY };
   clearTimeout(tapTimer);
   tapTimer = setTimeout(() => {
     lastTap = null;
-    if (stopped) return;
-    document.body.classList.contains("controls") ? hideControls(true) : activateControls();
+    // While paused, the options stay until Play is chosen.
+    if (paused || !document.body.classList.contains("controls")) activateControls();
+    else hideControls(true);
   }, DOUBLE_TAP_MS);
 });
 addEventListener("touchcancel", () => {
@@ -806,34 +803,68 @@ addEventListener("touchcancel", () => {
   gesture = null;
 });
 
-// --- Stopped: double-tap, Space or Esc ends the slideshow; resume any time --
+// --- Pause and play ---------------------------------------------------------
+// While paused, the options stay on screen (with Play) until Play is chosen;
+// then the slideshow carries on and everything fades away.
 
-let stopped = false;
-function stop() {
-  if (stopped || !current) return;
-  stopped = true;
-  clearTimeout(timer);
-  current.el.querySelector("img")?.getAnimations().forEach((a) => a.pause());
-  releaseAwake();
-  awakeUntil = 0;
-  if (fullscreenElement()) toggleFullscreen();
-  hideControls(true);
-  document.body.classList.add("stopped");
-  $("stopped").hidden = false;
-  $("resume").focus();
+let paused = false;
+function setPlayButton() {
+  const b = $("playpause");
+  b.classList.toggle("is-paused", paused);
+  b.setAttribute("aria-label", paused ? "Play" : "Pause");
+  b.title = paused ? (touch ? "Play" : "Play (Space)") : (touch ? "Pause" : "Pause (Space)");
 }
-function resume() {
-  if (!stopped) return;
-  stopped = false;
-  document.body.classList.remove("stopped");
-  $("stopped").hidden = true;
-  current?.el.querySelector("img")?.getAnimations().forEach((a) => a.play());
+function pause() {
+  if (paused || !current) return;
+  paused = true;
+  clearTimeout(timer);
+  stage.querySelectorAll(".slide img").forEach((img) => img.getAnimations().forEach((a) => a.pause()));
+  document.body.classList.add("paused");
+  setPlayButton();
+  activateControls();
+}
+function play() {
+  if (!paused) return;
+  paused = false;
+  document.body.classList.remove("paused");
+  setPlayButton();
+  stage.querySelectorAll(".slide img").forEach((img) => img.getAnimations().forEach((a) => a.play()));
   keepAwake();
   schedule();
-  flashCredit();
+  // A moment to see the button change, then everything fades away.
+  clearTimeout(controlsTimer);
+  controlsTimer = setTimeout(() => hideControls(true), 700);
+  clearTimeout(creditTimer);
+  creditTimer = setTimeout(() => document.body.classList.remove("credit-on"), 700);
 }
-$("resume").onclick = resume;
-$("stopped-settings").onclick = () => { resume(); openSettings(); };
+$("playpause").onclick = () => (paused ? play() : pause());
+
+// --- Double-tap or double-click: add to Favorites, with a heart that pops ---
+
+function favoriteAt(x, y) {
+  if (!current) return;
+  popHeart(x, y);
+  if (isFavorite(current.photo)) note("Already in Favorites ♥", 3);
+  else toggleFavorite();
+}
+function popHeart(x, y) {
+  const h = document.createElement("div");
+  h.className = "heart-pop";
+  h.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.9 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.8 1.1-1.7 2.7-2.8 4.7-2.8 3.4 0 5.7 3.3 4.5 6.7-1.7 4.7-9.2 9.3-9.2 9.3Z"/></svg>';
+  h.style.left = `${x}px`;
+  h.style.top = `${y}px`;
+  document.body.append(h);
+  h.animate([
+    { transform: "translate(-50%, -50%) scale(0.3)", opacity: 0 },
+    { transform: "translate(-50%, -50%) scale(1.15)", opacity: 0.95, offset: 0.25 },
+    { transform: "translate(-50%, -50%) scale(1)", opacity: 0.95, offset: 0.45 },
+    { transform: "translate(-50%, -60%) scale(1.05)", opacity: 0 },
+  ], { duration: 950, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" }).finished.then(() => h.remove());
+}
+addEventListener("dblclick", (e) => {
+  if (fromTouch() || !touchTarget(e) || settingsOpen()) return;
+  favoriteAt(e.clientX, e.clientY);
+});
 
 // --- First visit on a touch screen: a short guide to the gestures ----------
 
@@ -872,6 +903,7 @@ function start() {
 await loadCatalogue();
 addFavoritesCategory();
 applyFilter();
+setPlayButton();
 updateHint();
 buildSettings();
 if (firstVisit) {

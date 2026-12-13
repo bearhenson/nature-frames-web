@@ -9,7 +9,8 @@
 - [x] Download through Unsplash's download link, plus a credits note
 - [x] Offline: the last 100 photos shown on each device
 - [x] Works on phones and tablets
-- [x] Touch gestures: swipe that follows the finger, tap for options, double-tap to stop, press and hold for Settings, first-visit gesture guide
+- [x] Pause/play: a Pause button with the options; they stay while paused, and fade when Play is chosen
+- [x] Touch gestures: swipe that follows the finger, tap for options, double-tap to favorite, press and hold for Settings, first-visit gesture guide
 - [x] Tuned for iPhone, iPad and MacBook Air in portrait and landscape: safe areas, compact layouts, panning wide photos on tall screens, Home Screen full-screen app, faster first photo and background loading of the next
 
 ## Milestone 2: going properly public

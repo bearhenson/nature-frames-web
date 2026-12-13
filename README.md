@@ -1,0 +1,63 @@
+# Nature Frames · Web
+
+**The website version of [Nature Frames](https://github.com/bearhenson/nature-frames).** Anyone with the link gets a full-screen slideshow of inspiring photos from [Unsplash](https://unsplash.com/?utm_source=nature_frames&utm_medium=referral), in the categories they love. Nothing to install, and it works on phones too.
+
+**Open it:** https://bearhenson.github.io/nature-frames-web/
+
+The Mac app opens on its own when the Mac is idle. This web version is a page you open whenever you want it: on a spare screen, a TV, or a tablet on a stand.
+
+## Features
+
+### The slideshow
+- Photos fill the screen with a slow drift and a transition between photos.
+- **Categories mix**: choose several and they take turns, in a shuffled order.
+- Each new photo shows a short credit: the category, the photo's title, "Photo by … on Unsplash" with links, and **where it was taken** with a link to Google Maps (when the photographer gave a location). Then the credit fades and the photo has the screen to itself.
+- **Full screen** with the ⤢ button or the **F** key. **Esc** leaves full screen.
+- Moving the mouse (or tapping) shows the controls and link buttons for a few seconds: **More by** the photographer, **This photo & related images**, and **More … photos** in the same category. Links open in a new tab, so the slideshow keeps playing.
+- **Keeps the screen awake** for as long as you choose after your last mouse move or tap (5 minutes to 4 hours, or while the page is open), then lets it sleep as usual. Uses the browser's Screen Wake Lock, where available.
+
+### Keyboard, mouse and touch
+- **←** and **→**: previous and next photo (← goes back through the last 12). On a phone or tablet, swipe left or right.
+- **F**: full screen. **Esc**: leave full screen, or close Settings.
+
+### Download
+- The ⤓ button (below the ⚙︎ gear) downloads the full-size photo through **Unsplash's own download link**, which credits the photographer.
+- It also offers a **credits note** (Markdown): the photo's title, the Unsplash credit, and links to the photo and related images, the photographer, more in the same category, where it was taken, and the Unsplash License.
+
+### Settings (the ⚙︎ gear)
+Saved in each visitor's own browser. The first visit opens Settings so you can pick categories.
+- **Time on each photo**: 10, 15 or 20 seconds, then every 30 seconds up to 5 minutes, every minute up to 10, and every 5 minutes up to 30.
+- **Keep the screen awake**: as above.
+- **Categories**: Nature, Travel, Animals, **NASA** (NASA's own Unsplash account), Wallpapers, Architecture, Street Photography, People, Film, Textures and more. None checked shows them all.
+- **Transition**: Cross-fade, Fade to Black, Slide, Push or Zoom.
+- **Filter**: Original, Ansel Adams, Sepia, Moody, Faded Film or Vintage.
+
+### Offline
+- The page keeps the last 100 photos shown on each device. If the connection drops, the slideshow carries on with them.
+
+### Differences from the Mac app
+- It doesn't start on its own when the computer is idle; browsers can't do that.
+- No best-guess locations for photos without one: on a public site that would spend the owner's Anthropic credit.
+- Download goes through Unsplash's download link instead of saving to a folder.
+
+## How it works
+Visitors never call the Unsplash API and the access key never reaches a browser.
+1. Every 3 hours a GitHub Action ([`.github/workflows/publish.yml`](.github/workflows/publish.yml)) runs [`scripts/build-catalogue.mjs`](scripts/build-catalogue.mjs). It fetches 30 fresh photos per category (one request each, about 21 in all) and merges them with the list already on the site, keeping up to 120 per category.
+2. The Action publishes `site/` plus that list (`data/catalogue.json`) to GitHub Pages.
+3. The page reads the list and loads the images straight from Unsplash (hotlinked, as Unsplash asks), which doesn't count against the API limit. So any number of visitors costs no API requests.
+
+The access key is stored as the repository secret `UNSPLASH_ACCESS_KEY`.
+
+## Run it locally
+```bash
+cp .env.example .env          # then paste your Unsplash access key into .env
+CATEGORIES=nature,nasa node scripts/build-catalogue.mjs   # a small photo list (3 requests)
+python3 -m http.server 8417 --directory site
+```
+Then open http://localhost:8417. Leave out `CATEGORIES` to fetch every category (about 21 requests).
+
+## About the Unsplash limit
+The key is a "demo" key: 50 API requests an hour, shared with the Mac app if it uses the same key. Each refresh uses about 21, and the builder stops early when fewer than 8 are left, keeping the photos it already has. For a public site Unsplash expects **production access** (free, 5,000 requests an hour): apply from the app's page at [unsplash.com/oauth/applications](https://unsplash.com/oauth/applications).
+
+## Credits
+Photos by their photographers on [Unsplash](https://unsplash.com/?utm_source=nature_frames&utm_medium=referral), under the [Unsplash License](https://unsplash.com/license?utm_source=nature_frames&utm_medium=referral). Every photo shows its photographer's name with a link to their profile.

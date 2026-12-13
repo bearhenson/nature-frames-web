@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Nature Frames · Web</title>
+  <meta name="description" content="A full-screen slideshow of inspiring photos from Unsplash, in the categories you love.">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="stage" aria-live="polite"></main>
+  <div id="shade"></div>
+
+  <!-- The credit: who took the photo, where, and links to Unsplash -->
+  <section id="credit" aria-label="Photo credit">
+    <div id="kicker"></div>
+    <h1 id="title"></h1>
+    <p id="byline"></p>
+    <a id="place" target="_blank" rel="noopener" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+      <span></span>
+    </a>
+    <nav id="links"></nav>
+  </section>
+
+  <!-- Top-right controls, shown when the mouse moves -->
+  <div id="chrome">
+    <div class="row">
+      <div class="pill" id="hint"></div>
+      <button class="round" id="fullscreen" title="Full screen (F)" aria-label="Full screen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+      <button class="round" id="gear" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+      </button>
+    </div>
+    <div class="row">
+      <div class="pill" id="note"></div>
+      <button class="round" id="download" title="Download this photo from Unsplash" aria-label="Download this photo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="status" hidden></div>
+
+  <!-- Settings -->
+  <div id="settings" hidden>
+    <div class="panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <h2 id="settings-title">Nature Frames <span class="web">Web</span></h2>
+      <p class="welcome" id="welcome" hidden>Pick the categories you love, then press Start. Photos come from Unsplash and change on their own.</p>
+
+      <h3>Time on each photo</h3>
+      <div class="slider-row">
+        <input type="range" id="seconds" min="0" step="1" list="seconds-ticks">
+        <datalist id="seconds-ticks"></datalist>
+        <span id="seconds-label"></span>
+      </div>
+
+      <h3>Keep the screen awake <small>after your last mouse move or tap, then let it sleep as usual</small></h3>
+      <select id="awake"></select>
+
+      <h3>Categories <small>Unsplash topics · none checked shows them all</small></h3>
+      <div id="topics" class="grid"></div>
+
+      <h3>Transition <small>how one photo gives way to the next</small></h3>
+      <div class="segmented" id="transition"></div>
+
+      <h3>Filter</h3>
+      <div class="segmented" id="filter"></div>
+
+      <div class="footer">
+        <span class="about">Photos from <a href="https://unsplash.com/?utm_source=nature_frames&amp;utm_medium=referral" target="_blank" rel="noopener">Unsplash</a>. Settings are saved in this browser.</span>
+        <button id="done">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>

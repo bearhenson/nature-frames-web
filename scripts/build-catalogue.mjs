@@ -1,0 +1,150 @@
+// Builds site/data/catalogue.json: about 30 fresh photos per category from
+// the Unsplash API, merged with the photos already on the live site so the
+// list grows to a varied pool. Run by the GitHub Action every 3 hours (and
+// locally for testing). Visitors only ever read this file, so the access
+// key never reaches a browser and visitors cost no API requests.
+//
+//   UNSPLASH_ACCESS_KEY  the key (from the environment, or .env locally)
+//   PREVIOUS_URL         the live catalogue to merge with (optional)
+//   CATEGORIES           comma-separated slugs, to fetch only some (testing)
+//
+// Requires Node 18 or later (built-in fetch). No dependencies.
+
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const out = join(root, "site/data/catalogue.json");
+
+const KEEP_PER_CATEGORY = 120; // newest first; older photos drop off
+const MIN_REMAINING = 8;       // stop early to leave requests for the Mac app
+
+// The categories offered, in the order shown. `user` means an Unsplash
+// account's own photos (NASA); the rest are searched by their name.
+export const CATEGORIES = [
+  { slug: "nature", title: "Nature" },
+  { slug: "travel", title: "Travel" },
+  { slug: "animals", title: "Animals" },
+  { slug: "nasa", title: "NASA", user: "nasa" },
+  { slug: "wallpapers", title: "Wallpapers" },
+  { slug: "architecture-interior", title: "Architecture" },
+  { slug: "street-photography", title: "Street Photography" },
+  { slug: "people", title: "People" },
+  { slug: "film", title: "Film" },
+  { slug: "textures-patterns", title: "Textures" },
+  { slug: "patterns", title: "Patterns" },
+  { slug: "3d-renders", title: "3D Renders" },
+  { slug: "experimental", title: "Experimental" },
+  { slug: "the-holidays", title: "The Holidays" },
+  { slug: "food-drink", title: "Food & Drink" },
+  { slug: "fashion-beauty", title: "Fashion & Beauty" },
+  { slug: "interiors", title: "Interiors" },
+  { slug: "spirituality", title: "Spirituality" },
+  { slug: "sports", title: "Sports" },
+  { slug: "business-work", title: "Business & Work" },
+  { slug: "current-events", title: "Current Events" },
+];
+
+function key() {
+  if (process.env.UNSPLASH_ACCESS_KEY) return process.env.UNSPLASH_ACCESS_KEY.trim();
+  const env = join(root, ".env");
+  if (existsSync(env)) {
+    for (const line of readFileSync(env, "utf8").split("\n")) {
+      const m = line.match(/^\s*UNSPLASH_ACCESS_KEY\s*=\s*["']?([^"'\s]+)/);
+      if (m) return m[1];
+    }
+  }
+  throw new Error("No UNSPLASH_ACCESS_KEY (set it in the environment or .env)");
+}
+
+function location(l) {
+  if (!l) return null;
+  const full = (l.name || "").trim();
+  const short = [l.city, l.country].map((s) => (s || "").trim()).filter(Boolean).join(", ");
+  // Some names are full street addresses; prefer "City, Country" then.
+  const name = (full.length > 48 && short) || !full ? short : full;
+  if (!name) return null;
+  const lat = l.position?.latitude, lng = l.position?.longitude;
+  const coords = typeof lat === "number" && typeof lng === "number" && !(lat === 0 && lng === 0);
+  return coords ? { name, lat, lng } : { name };
+}
+
+// Only what the page needs, to keep the file small.
+function slim(p) {
+  if (p.premium || p.plus || !p.urls?.raw || p.urls.raw.includes("plus.unsplash.com")) return null;
+  const text = (p.alt_description || p.description || "").trim();
+  return {
+    id: p.id,
+    title: text ? text[0].toUpperCase() + text.slice(1) : "Untitled",
+    color: p.color || "#222",
+    w: p.width || 3,
+    h: p.height || 2,
+    raw: p.urls.raw,
+    page: p.links.html,
+    name: p.user.name,
+    username: p.user.username,
+    profile: p.user.links.html,
+    location: location(p.location),
+  };
+}
+
+async function main() {
+  const accessKey = key();
+  const only = process.env.CATEGORIES?.split(",").map((s) => s.trim()).filter(Boolean);
+  const wanted = only ? CATEGORIES.filter((c) => only.includes(c.slug)) : CATEGORIES;
+
+  // Start from the live site's list (or the local one), so a failed or
+  // skipped category keeps the photos it had.
+  let previous = { photos: {} };
+  if (process.env.PREVIOUS_URL) {
+    try {
+      const r = await fetch(process.env.PREVIOUS_URL, { cache: "no-store" });
+      if (r.ok) previous = await r.json();
+    } catch { /* first run, or the site is down */ }
+  } else if (existsSync(out)) {
+    previous = JSON.parse(readFileSync(out, "utf8"));
+  }
+
+  const photos = {};
+  for (const c of CATEGORIES) photos[c.slug] = previous.photos?.[c.slug] ?? [];
+
+  let remaining = Infinity;
+  for (const c of wanted) {
+    if (remaining < MIN_REMAINING) {
+      console.log(`skip ${c.slug}: only ${remaining} requests left this hour`);
+      continue;
+    }
+    const q = new URLSearchParams({ count: "30", orientation: "landscape", content_filter: "high" });
+    if (c.user) q.set("username", c.user);
+    else q.set("query", c.title.toLowerCase().replace(/&/g, " ").split(/\s+/).join(" "));
+    try {
+      const r = await fetch(`https://api.unsplash.com/photos/random?${q}`, {
+        headers: { Authorization: `Client-ID ${accessKey}`, "Accept-Version": "v1" },
+      });
+      remaining = Number(r.headers.get("x-ratelimit-remaining") ?? remaining);
+      if (!r.ok) {
+        console.log(`skip ${c.slug}: HTTP ${r.status}`);
+        if (r.status === 403 || r.status === 429) remaining = 0;
+        continue;
+      }
+      const fresh = (await r.json()).map(slim).filter(Boolean);
+      const seen = new Set(fresh.map((p) => p.id));
+      photos[c.slug] = [...fresh, ...photos[c.slug].filter((p) => !seen.has(p.id))].slice(0, KEEP_PER_CATEGORY);
+      console.log(`${c.slug}: ${fresh.length} new, ${photos[c.slug].length} total (${remaining} requests left)`);
+    } catch (e) {
+      console.log(`skip ${c.slug}: ${e.message}`);
+    }
+  }
+
+  const categories = CATEGORIES.filter((c) => photos[c.slug].length > 0).map(({ slug, title, user }) =>
+    user ? { slug, title, user } : { slug, title });
+  const catalogue = { generated: new Date().toISOString(), categories, photos };
+  mkdirSync(dirname(out), { recursive: true });
+  writeFileSync(out, JSON.stringify(catalogue));
+  const total = Object.values(photos).reduce((n, list) => n + list.length, 0);
+  console.log(`wrote ${out}: ${categories.length} categories, ${total} photos`);
+  if (total === 0) process.exit(1); // nothing to publish
+}
+
+main().catch((e) => { console.error(e.message); process.exit(1); });

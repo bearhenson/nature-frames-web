@@ -49,6 +49,11 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>
       </button>
     </div>
+    <div class="row">
+      <button class="round" id="favorite" title="Add to Favorites (L)" aria-label="Add to Favorites" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.9 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.8 1.1-1.7 2.7-2.8 4.7-2.8 3.4 0 5.7 3.3 4.5 6.7-1.7 4.7-9.2 9.3-9.2 9.3Z"/></svg>
+      </button>
+    </div>
   </div>
 
   <div id="status" hidden></div>
@@ -116,7 +121,7 @@
       <h3>Keep the screen awake <small>after your last mouse move or tap, then let it sleep as usual</small></h3>
       <select id="awake"></select>
 
-      <h3>Categories <small>Unsplash topics · none checked shows them all</small></h3>
+      <h3>Categories <small>Unsplash topics · ♥ Favorites shows the photos you loved · none checked shows them all</small></h3>
       <div id="topics" class="grid"></div>
 
       <h3>Transition <small>how one photo gives way to the next</small></h3>

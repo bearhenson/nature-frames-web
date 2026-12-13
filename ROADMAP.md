@@ -19,6 +19,6 @@
 
 ## Ideas
 - [ ] Pause / play (Space)
-- [ ] A "favorites" list kept in the browser
+- [x] A "favorites" list kept in the browser, and a Favorites-only slideshow
 - [ ] Clock or date overlay option
 - [ ] More categories, or a custom search term

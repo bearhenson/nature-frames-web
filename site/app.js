@@ -9,6 +9,7 @@ const CREDIT_SECONDS = 8;     // how long the credit stays on each new photo
 const CONTROLS_SECONDS = matchMedia("(hover: none)").matches ? 5 : 3.5; // after the mouse stops, or a tap
 const HISTORY = 12;           // photos ← can go back through
 const OFFLINE_KEEP = 100;     // recently shown photos remembered for offline
+const FAVORITES_KEEP = 1000;  // favorites kept in this browser
 
 // --- Settings (saved in this browser) --------------------------------------
 
@@ -64,6 +65,53 @@ async function loadCatalogue() {
   }
 }
 
+// --- Favorites (♥), kept in this browser ----------------------------------
+// Each favorite keeps the photo's details, so the Favorites slideshow works
+// whatever the current photo list holds. "from" is the photo's own category.
+
+const FAVORITES = STORE + "-favorites";
+let favorites = [];
+try { favorites = JSON.parse(localStorage.getItem(FAVORITES) || "[]"); } catch { favorites = []; }
+function saveFavorites() {
+  try { localStorage.setItem(FAVORITES, JSON.stringify(favorites.slice(0, FAVORITES_KEEP))); } catch { /* storage full */ }
+}
+function isFavorite(photo) { return favorites.some((p) => p.id === photo.id); }
+// The category a photo really belongs to (a favorite remembers its own).
+function homeSlug(photo, slug) { return slug === "favorites" ? photo.from : slug; }
+
+// Favorites shows as the first category in Settings.
+function addFavoritesCategory() {
+  catalogue.categories = [{ slug: "favorites", title: "Favorites" }, ...catalogue.categories.filter((c) => c.slug !== "favorites")];
+  catalogue.photos.favorites = favorites;
+}
+
+function toggleFavorite() {
+  if (!current) return;
+  const { photo, slug } = current;
+  if (isFavorite(photo)) {
+    favorites = favorites.filter((p) => p.id !== photo.id);
+    note("Removed from Favorites");
+  } else {
+    const { slug: _recentSlug, from: _from, ...details } = photo;
+    const from = slug === "favorites" ? photo.from : slug === "recent" ? photo.slug : slug;
+    favorites = [{ ...details, from }, ...favorites];
+    note(`Added to Favorites · ${favorites.length} ${favorites.length === 1 ? "photo" : "photos"}`);
+  }
+  saveFavorites();
+  catalogue.photos.favorites = favorites;
+  delete feed.decks.favorites; // deal the new list next time
+  updateHeart();
+  updateFavoritesLabel();
+}
+
+function updateHeart() {
+  const on = !!current && isFavorite(current.photo);
+  const b = $("favorite");
+  b.setAttribute("aria-pressed", on);
+  b.title = on ? "Remove from Favorites (L)" : "Add to Favorites (L)";
+  b.setAttribute("aria-label", on ? "Remove from Favorites" : "Add to Favorites");
+}
+
 function rememberRecent(photo, slug) {
   if (offline) return;
   const key = STORE + "-recent";
@@ -84,7 +132,10 @@ const feed = {
   activeSlugs() {
     const available = catalogue.categories.map((c) => c.slug).filter((s) => catalogue.photos[s]?.length);
     const chosen = settings.topics.filter((s) => available.includes(s));
-    return offline || chosen.length === 0 ? available : chosen;
+    // None chosen shows every category (Favorites only when picked).
+    if (chosen.length) return chosen;
+    const all = available.filter((s) => s !== "favorites");
+    return all.length ? all : available;
   },
   reset() { this.turn = []; this.decks = {}; },
   next() {
@@ -316,8 +367,10 @@ function status(text) {
 
 function renderCredit() {
   const { photo, slug } = current;
-  const title = categoryTitle(slug);
+  const home = homeSlug(photo, slug);
+  const title = slug === "favorites" ? ["♥ Favorites", categoryTitle(home)].filter(Boolean).join(" · ") : categoryTitle(slug);
   $("kicker").textContent = title || "Unsplash";
+  updateHeart();
   $("title").textContent = photo.title;
   const byline = $("byline");
   byline.textContent = "Photo by ";
@@ -340,10 +393,10 @@ function renderCredit() {
     [`More by ${photo.name}`, withUTM(photo.profile)],
     ["This photo & related images", withUTM(photo.page)],
   ];
-  const cat = catalogue.categories.find((c) => c.slug === slug);
-  if (cat && slug !== "recent") {
+  const cat = catalogue.categories.find((c) => c.slug === home);
+  if (cat && home !== "recent" && home !== "favorites") {
     pills.push([cat.user ? `More ${cat.title} photos` : `More ${cat.title.toLowerCase()} photos`,
-      withUTM(cat.user ? `https://unsplash.com/@${cat.user}` : `https://unsplash.com/t/${slug}`)]);
+      withUTM(cat.user ? `https://unsplash.com/@${cat.user}` : `https://unsplash.com/t/${home}`)]);
   }
   for (const [text, url] of pills) {
     const a = link(text, url);
@@ -476,6 +529,7 @@ function fileBase(p) {
 
 function creditsNote(p, slug) {
   const esc = (s) => s.replace(/[[\]]/g, "\\$&");
+  slug = homeSlug(p, slug);
   const cat = catalogue.categories.find((c) => c.slug === slug);
   const lines = [
     `# ${esc(p.title)}`, "",
@@ -483,7 +537,7 @@ function creditsNote(p, slug) {
     `- **This photo and related images:** [${esc(p.title)} on Unsplash](${withUTM(p.page)})`,
     `- **Photographer:** [${esc(p.name)}](${withUTM(p.profile)}) (more of their work on Unsplash)`,
   ];
-  if (cat && slug !== "recent") {
+  if (cat && slug !== "recent" && slug !== "favorites") {
     const url = withUTM(cat.user ? `https://unsplash.com/@${cat.user}` : `https://unsplash.com/t/${slug}`);
     lines.push(`- **Same category:** [More ${cat.user ? cat.title : cat.title.toLowerCase()} photos on Unsplash](${url})`);
   }
@@ -547,12 +601,23 @@ function buildSettings() {
       saveSettings();
       topicsChanged();
     };
-    label.append(box, c.title);
+    if (c.slug === "favorites") {
+      label.id = "favorites-label";
+      label.append(box, "♥ Favorites ", Object.assign(document.createElement("small"), { id: "favorites-count" }));
+    } else {
+      label.append(box, c.title);
+    }
     topics.append(label);
   }
+  updateFavoritesLabel();
 
   segmented($("transition"), TRANSITIONS, "transition", () => {});
   segmented($("filter"), Object.entries(FILTERS).map(([k, [t]]) => [k, t]), "filter", applyFilter);
+}
+
+function updateFavoritesLabel() {
+  const c = $("favorites-count");
+  if (c) c.textContent = favorites.length ? `(${favorites.length})` : "(tap ♥ on a photo to add)";
 }
 
 function segmented(el, items, key, changed) {
@@ -620,6 +685,7 @@ addEventListener("keydown", (e) => {
   if (e.key === "ArrowRight") { advance(); activateControls(); }
   else if (e.key === "ArrowLeft") { goBack(); activateControls(); }
   else if (e.key === "f" || e.key === "F") toggleFullscreen();
+  else if (e.key === "l" || e.key === "L") { toggleFavorite(); }
   else if (e.key === " " || e.key === "Escape") { e.preventDefault(); stop(); }
   else activateControls();
 });
@@ -786,6 +852,7 @@ document.addEventListener("webkitfullscreenchange", updateHint);
 $("fullscreen").onclick = fullscreenButton;
 $("gear").onclick = () => (settingsOpen() ? closeSettings() : openSettings());
 $("download").onclick = download;
+$("favorite").onclick = toggleFavorite;
 $("done").onclick = closeSettings;
 $("settings").addEventListener("click", (e) => { if (e.target.id === "settings") closeSettings(); });
 
@@ -803,6 +870,7 @@ function start() {
 }
 
 await loadCatalogue();
+addFavoritesCategory();
 applyFilter();
 updateHint();
 buildSettings();

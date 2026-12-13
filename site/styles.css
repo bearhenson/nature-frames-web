@@ -130,6 +130,13 @@ select option { color: #000; }
   font-size: 14px; white-space: nowrap;
 }
 .segmented button[aria-pressed="true"] { background: var(--blue); }
+.fav-transfer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 12px; }
+.fav-transfer button {
+  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22); border-radius: 999px;
+  padding: 6px 14px; font-size: 13px; cursor: pointer;
+}
+.fav-transfer button:hover { background: rgba(255,255,255,0.18); }
+.fav-transfer small { opacity: 0.7; }
 .footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 26px; }
 .about { font-size: 12.5px; opacity: 0.65; }
 #done {

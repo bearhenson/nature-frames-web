@@ -30,7 +30,7 @@ const FILTERS = {
   vintage: ["Vintage", "sepia(0.42) saturate(1.2) contrast(1.08) hue-rotate(-8deg)"],
 };
 
-const defaults = { seconds: 15, awakeMinutes: 10, topics: ["nature"], transition: "crossFade", filter: "original" };
+const defaults = { seconds: 15, awakeMinutes: 10, topics: ["nature"], transition: "crossFade", filter: "original", clock: "off" };
 const firstVisit = !localStorage.getItem(STORE);
 const settings = { ...defaults, ...JSON.parse(localStorage.getItem(STORE) || "{}") };
 function saveSettings() { localStorage.setItem(STORE, JSON.stringify(settings)); }
@@ -614,7 +614,25 @@ function buildSettings() {
 
   segmented($("transition"), TRANSITIONS, "transition", () => {});
   segmented($("filter"), Object.entries(FILTERS).map(([k, [t]]) => [k, t]), "filter", applyFilter);
+  segmented($("clock-style"), CLOCKS, "clock", updateClock);
 }
+
+// The optional clock (Settings › Clock), set to the minute.
+const CLOCKS = [["off", "Off"], ["time", "Time"], ["timeAndDate", "Time and date"]];
+let clockTimer;
+function updateClock() {
+  clearTimeout(clockTimer);
+  const style = settings.clock;
+  $("clock").hidden = style !== "time" && style !== "timeAndDate";
+  if ($("clock").hidden) return;
+  const now = new Date();
+  $("clock-time").textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  $("clock-date").textContent = style === "timeAndDate"
+    ? now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" }) : "";
+  clockTimer = setTimeout(updateClock, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 50);
+}
+// Back from the background (a phone or a sleeping laptop): catch up at once.
+document.addEventListener("visibilitychange", () => { if (!document.hidden) updateClock(); });
 
 function updateFavoritesLabel() {
   const c = $("favorites-count");
@@ -903,6 +921,7 @@ function start() {
 await loadCatalogue();
 addFavoritesCategory();
 applyFilter();
+updateClock();
 setPlayButton();
 updateHint();
 buildSettings();

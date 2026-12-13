@@ -19,6 +19,7 @@
 <body>
   <main id="stage" aria-live="polite"></main>
   <div id="shade"></div>
+  <div id="clock" hidden aria-hidden="true"><div id="clock-time"></div><div id="clock-date"></div></div>
 
   <!-- The credit: who took the photo, where, and links to Unsplash -->
   <section id="credit" aria-label="Photo credit">
@@ -120,6 +121,9 @@
 
       <h3>Filter</h3>
       <div class="segmented" id="filter"></div>
+
+      <h3>Clock <small>in the corner of the screen</small></h3>
+      <div class="segmented" id="clock-style"></div>
 
       <div class="footer">
         <span class="about">Photos from <a href="https://unsplash.com/?utm_source=nature_frames&amp;utm_medium=referral" target="_blank" rel="noopener">Unsplash</a>. Settings are saved in this browser.</span>

@@ -30,7 +30,8 @@ export const CATEGORIES = [
   { slug: "nature", title: "Nature" },
   { slug: "travel", title: "Travel" },
   { slug: "animals", title: "Animals" },
-  { slug: "nasa", title: "NASA", nasa: true },
+  { slug: "nasa", title: "NASA (NASA sites)", nasa: true },   // can't be removed in Edit list
+  { slug: "nasa-unsplash", title: "NASA (Unsplash)", user: "nasa" },
   { slug: "wallpapers", title: "Wallpapers" },
   { slug: "architecture-interior", title: "Architecture" },
   { slug: "street-photography", title: "Street Photography" },
@@ -360,8 +361,10 @@ async function main() {
     : [...CATEGORIES, ...inTurn(MOMENTS, previous), ...inTurn(ZEN, previous)];
   const photos = {};
   for (const c of ALL) photos[c.slug] = previous.photos?.[c.slug] ?? [];
-  // NASA's Unsplash photos from before NASA's own imagery, and NASA images
-  // listed before descriptions and Wikipedia links were added: dropped.
+  // NASA's Unsplash photos from when "nasa" was NASA's Unsplash account move
+  // to "NASA (Unsplash)"; NASA images listed before descriptions and
+  // Wikipedia links were added are dropped.
+  if (!photos["nasa-unsplash"].length) photos["nasa-unsplash"] = photos.nasa.filter((p) => p.source !== "nasa");
   photos.nasa = photos.nasa.filter((p) => p.source === "nasa" && p.wiki);
 
   let remaining = Infinity;

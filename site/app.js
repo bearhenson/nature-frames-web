@@ -39,6 +39,9 @@ const defaults = {
 };
 const firstVisit = !localStorage.getItem(STORE);
 const settings = { ...defaults, ...JSON.parse(localStorage.getItem(STORE) || "{}") };
+// NASA's own pictures always stay on the list (Edit list can't remove them).
+const PERMANENT = ["favorites", "nasa"];
+settings.removed = (settings.removed || []).filter((s) => !PERMANENT.includes(s));
 function saveSettings() { localStorage.setItem(STORE, JSON.stringify(settings)); }
 
 function durationTitle(s) {
@@ -863,8 +866,8 @@ function buildTopics() {
       label.append(box, c.title);
     }
     if (removed.includes(c.slug)) continue;
-    // Editing: a ⊖ to take the category off the list (not Favorites).
-    if (c.slug !== "favorites") {
+    // Editing: a ⊖ to take the category off the list (not Favorites or NASA's own).
+    if (!PERMANENT.includes(c.slug)) {
       const minus = document.createElement("button");
       minus.type = "button";
       minus.className = "remove";
@@ -1615,6 +1618,7 @@ function setEditingTopics(on) {
   updateRestoreButton();
 }
 function removeTopic(slug) {
+  if (PERMANENT.includes(slug)) return;
   settings.removed = [...new Set([...(settings.removed || []), slug])];
   const wasOn = settings.topics.includes(slug);
   settings.topics = settings.topics.filter((s) => s !== slug);

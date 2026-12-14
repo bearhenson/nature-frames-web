@@ -1310,7 +1310,8 @@ setInterval(updateWorldTime, 30000);
 // --- Zen mode: calming photos, a slower pace and calming sound -------------
 // The research behind the choices: docs/zen-mode-research.md in the Mac app.
 
-const ZEN_SOUNDS = [["ocean", "Ocean waves"], ["rain", "Gentle rain"], ["tones", "Soft tones"], ["off", "No sound"]];
+const ZEN_SOUNDS = [["ocean", "Ocean waves"], ["rain", "Gentle rain"], ["birds", "Birdsong"], ["tones", "Soft tones"],
+  ["lofi", "Lo-fi beats"], ["off", "No sound"]];
 /** False for a photo that isn't calming: very dark, or a loud red or magenta
  *  (judged by the average colour Unsplash sends with every photo). */
 function zenSuits(hex) {

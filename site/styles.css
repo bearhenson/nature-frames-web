@@ -48,6 +48,9 @@ body.credit-on #shade, body.controls #shade { opacity: 1; }
 #byline { margin: 0; font-size: 16px; opacity: 0.92; }
 #byline a { text-decoration: none; border-bottom: 1px solid rgba(255,255,255,0.35); }
 #byline a:hover { border-color: #fff; }
+#about { margin: 6px 0 0; max-width: 680px; font-size: 15px; line-height: 1.4; opacity: 0.85;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+#about[hidden] { display: none; }
 #place {
   display: inline-flex; align-items: center; gap: 6px; margin-top: 8px;
   font-size: 15px; text-decoration: none; opacity: 0.9;
@@ -237,6 +240,7 @@ body {
   #kicker { font-size: 10.5px; }
   #title { font-size: 21px; margin: 4px 0 2px; }
   #byline, #place { font-size: 13.5px; }
+  #about { font-size: 13px; }
   #place { margin-top: 4px; }
   #links { margin-top: 10px; gap: 8px; }
   .pill-link { font-size: 12px; padding: 6px 12px; }

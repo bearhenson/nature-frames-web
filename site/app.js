@@ -155,6 +155,7 @@ async function importFavorites(file) {
         ...(isNASALink(str(p.full)) && { full: p.full }), ...(isNASALink(str(p.fallback)) && { fallback: p.fallback }),
         page, name: str(p.name) || "NASA", username: str(p.username) || "nasa", profile, location: null,
         source: "nasa", kind: str(p.kind) || undefined, via: str(p.via) || "NASA", ...(p.fit === true && { fit: true }),
+        ...(str(p.about) && { about: p.about.slice(0, 400) }), ...(str(p.wiki) && { wiki: p.wiki.slice(0, 100) }),
         from: str(p.category) || undefined,
       });
       have.add(id);
@@ -274,6 +275,8 @@ function isNASALink(s) {
   try { const u = new URL(s); return u.protocol === "https:" && /(^|\.)nasa\.gov$/.test(u.hostname); } catch { return false; }
 }
 const NASA_MORE = "https://images.nasa.gov/";
+/** Wikipedia's search: straight to the article when the name matches one. */
+function wikipediaURL(term) { return `https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(term)}`; }
 function categoryTitle(slug) { return catalogue.categories.find((c) => c.slug === slug)?.title; }
 function isHidden(slug) { return !!catalogue.categories.find((c) => c.slug === slug)?.hidden; }
 /** Where a category's "More … photos" link goes on Unsplash. */
@@ -528,6 +531,10 @@ function renderCredit() {
   updateHeart();
   $("title").textContent = photo.title;
   const byline = $("byline");
+  // NASA: a sentence or two on what the picture shows.
+  const about = $("about");
+  about.textContent = photo.source === "nasa" ? photo.about || "" : "";
+  about.hidden = !about.textContent;
   if (photo.source === "nasa") {
     byline.textContent = `Image: ${photo.name} · `;
     byline.append(link(photo.via || "NASA", photo.profile));
@@ -554,6 +561,7 @@ function renderCredit() {
   const pills = nasa ? [
     ["This image at NASA", photo.page],
     [`More from ${photo.via || "NASA"}`, photo.profile],
+    ...(photo.wiki ? [["Learn more on Wikipedia", wikipediaURL(photo.wiki)]] : []),
   ] : [
     [`More by ${photo.name}`, withUTM(photo.profile)],
     ["This photo & related images", withUTM(photo.page)],
@@ -709,6 +717,8 @@ function creditsNote(p, slug) {
       `# ${esc(p.title)}`, "",
       `Image: ${esc(p.name)} · [${esc(p.via || "NASA")}](${p.profile})`, "",
       `- **This image at NASA:** [${esc(p.title)}](${p.page})`,
+      ...(p.about ? [`- **What it shows:** ${esc(p.about)}`] : []),
+      ...(p.wiki ? [`- **Learn more:** [Wikipedia](${wikipediaURL(p.wiki)})`] : []),
       owned ? `- **Rights:** © ${esc(p.name)}. Ask them before using it beyond personal viewing.`
         : "- **Rights:** NASA images are generally free to use with credit; see [NASA's media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/).",
       "", `_Saved from Nature Frames · Web on ${new Date().toLocaleDateString(undefined, { dateStyle: "long" })}._`, "",

@@ -165,13 +165,48 @@ const https = (s) => (s?.startsWith("http://") ? "https://" + s.slice(7) : s);
 const slugged = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
-function nasaPhoto({ id, kind, title, raw, full, fallback, page, name, profile, via, fit }) {
+/** A sentence or two from NASA's description, to say what the picture shows
+ *  (the same rules as the Mac app's NASA.summary). */
+function summary(text) {
+  if (!text) return null;
+  const entities = { "&quot;": '"', "&#39;": "'", "&apos;": "'", "&lt;": "<", "&gt;": ">", "&nbsp;": " ", "&amp;": "&" };
+  const t = text.replace(/<[^>]+>/g, " ").replace(/&(quot|#39|apos|lt|gt|nbsp|amp);/g, (m) => entities[m])
+    .replace(/\s+/g, " ").trim();
+  let out = "";
+  for (const s of t.split(/(?<=[.!?])\s+(?=[A-Z"“(])/)) {
+    const low = s.toLowerCase();
+    if (/^(credit|image credit|photo credit|image:|folder lists)/.test(low) || low.includes("http") || s.length < 12) continue;
+    if (out && out.length + s.length > 280) break;
+    out += (out ? " " : "") + s;
+    if (out.length >= 120) break;
+  }
+  if (out.length > 300) out = out.slice(0, 280).replace(/\s+\S*$/, "") + "…";
+  return out || null;
+}
+
+// Library keywords that name an instrument or agency, not what's pictured.
+const GENERIC_KEYWORDS = new Set(["nasa", "jpl", "esa", "stsci", "gsfc", "goddard", "hubble", "hubble space telescope",
+  "webb", "jwst", "james webb space telescope", "space", "astronomy", "image", "photo", "nasa goddard", "nasa marshall",
+  "science", "planetary science"]);
+/** What to look up on Wikipedia: a keyword the title names, else the first
+ *  specific keyword, else the title. */
+function wikiTerm(title, keywords = []) {
+  const specific = keywords.map((k) => String(k).trim()).filter((k) => k && k.length < 60 && !GENERIC_KEYWORDS.has(k.toLowerCase()));
+  const lower = title.toLowerCase();
+  return specific.find((k) => lower.includes(k.toLowerCase())) ?? specific[0] ?? title;
+}
+// Press events, and maps or charts rather than pictures.
+const isEvent = (d, title = "") => /press conference|news conference|briefing|ceremony|panel discussion|\bthis (map|chart|graph|diagram|plot)\b/i.test(d || "")
+  || /\b(map|chart|graph|diagram|plot)\b/i.test(title);
+
+function nasaPhoto({ id, kind, title, raw, full, fallback, page, name, profile, via, fit, about, wiki }) {
   return {
     id, title: title ? title[0].toUpperCase() + title.slice(1) : "Untitled",
     color: "#000", w: fit ? 1 : 3, h: fit ? 1 : 2,
     raw, ...(full && full !== raw && { full }), ...(fallback && { fallback }),
     page, name, username: `nasa-${kind}-${slugged(name)}`, profile, location: null,
     source: "nasa", kind, via, ...(fit && { fit: true }),
+    ...(about && { about }), wiki: wiki || title,
   };
 }
 
@@ -192,7 +227,10 @@ async function apod() {
       id: `nasa-apod-${a.date}`, kind: "apod", title: (a.title || "Astronomy Picture of the Day").trim(),
       raw: https(a.hdurl) || https(a.url), fallback: a.hdurl ? https(a.url) : undefined,
       page: `https://apod.nasa.gov/apod/ap${d}.html`, name: owner || "NASA",
-      profile: "https://apod.nasa.gov/apod/archivepix.html", via: "Astronomy Picture of the Day",
+      profile: "https://apod.nasa.gov/apod/archivepix.html", via: "NASA Astronomy Picture of the Day",
+      about: summary(a.explanation),
+      // "M31: The Andromeda Galaxy" -> "M31"; others whole.
+      wiki: /^[^:]{1,20}:/.test(a.title || "") ? a.title.split(":")[0] : (a.title || "").trim(),
     });
   });
 }
@@ -214,19 +252,21 @@ async function nasaLibrary() {
     // Headquarters' photos are mostly events and people.
     // Untitled ones (the title is just the file's ID) are usually snapshots.
     if (!d?.nasa_id || !d.title || d.title.trim() === d.nasa_id || !href?.endsWith(".jpg") || !href.includes("~")
-        || d.center === "HQ") continue;
+        || d.center === "HQ" || isEvent(d.description, d.title)) continue;
     const base = href.slice(0, href.lastIndexOf("~"));
     // Asset files: <id>~orig.jpg, ~large.jpg… Not every image has a "large"
     // one; it's checked (no key, not counted) and preferred, as it's lighter
     // for visitors. Images with neither are left out.
     const large = await fetch(`${base}~large.jpg`, { method: "HEAD" }).then((r) => r.ok).catch(() => false);
-    const name = [d.photographer, d.secondary_creator].map((s) => (s || "").trim()).find(Boolean)
+    let name = [d.photographer, d.secondary_creator].map((s) => (s || "").trim()).find(Boolean)
       || (d.center ? `NASA ${d.center}` : "NASA");
+    if (!/nasa/i.test(name)) name = `NASA/${name}`; // NASA asks for "NASA/Name"
     out.push(nasaPhoto({
       id: `nasa-lib-${d.nasa_id}`, kind: "library", title: d.title.trim(),
       raw: large ? `${base}~large.jpg` : `${base}~orig.jpg`, full: `${base}~orig.jpg`,
       page: `https://images.nasa.gov/details/${encodeURIComponent(d.nasa_id)}`, name,
       profile: "https://images.nasa.gov/", via: "NASA Image Library",
+      about: summary(d.description), wiki: wikiTerm(d.title.trim(), d.keywords),
     }));
   }
   console.log(`nasa library: "${q}" page ${page}`);
@@ -243,9 +283,19 @@ async function epic() {
       id: `nasa-epic-${e.image}`, kind: "epic", title: `The whole Earth, seen from a million miles away, ${when}`,
       raw: `${archive}/jpg/${e.image}.jpg`, full: `${archive}/png/${e.image}.png`,
       page: `https://epic.gsfc.nasa.gov/?date=${day}`, name: "NASA EPIC Team",
-      profile: "https://epic.gsfc.nasa.gov/", via: "EPIC camera on DSCOVR", fit: true,
+      profile: "https://epic.gsfc.nasa.gov/", via: "NASA EPIC camera on DSCOVR", fit: true,
+      about: epicAbout(e.centroid_coordinates), wiki: "Deep Space Climate Observatory",
     });
   });
+}
+
+function epicAbout(c) {
+  let s = "The sunlit side of Earth, photographed by NASA's EPIC camera on the DSCOVR spacecraft, "
+    + "which sits a million miles (1.5 million km) away, between Earth and the Sun.";
+  if (typeof c?.lat === "number" && typeof c?.lon === "number") {
+    s += ` The middle of the picture is over ${Math.abs(c.lat).toFixed(0)}°${c.lat >= 0 ? "N" : "S"}, ${Math.abs(c.lon).toFixed(0)}°${c.lon >= 0 ? "E" : "W"}.`;
+  }
+  return s;
 }
 
 /** About 30 NASA images, mixed. Each source may fail on its own. */
@@ -310,8 +360,9 @@ async function main() {
     : [...CATEGORIES, ...inTurn(MOMENTS, previous), ...inTurn(ZEN, previous)];
   const photos = {};
   for (const c of ALL) photos[c.slug] = previous.photos?.[c.slug] ?? [];
-  // NASA's Unsplash photos from before NASA's own imagery: dropped.
-  photos.nasa = photos.nasa.filter((p) => p.source === "nasa");
+  // NASA's Unsplash photos from before NASA's own imagery, and NASA images
+  // listed before descriptions and Wikipedia links were added: dropped.
+  photos.nasa = photos.nasa.filter((p) => p.source === "nasa" && p.wiki);
 
   let remaining = Infinity;
   for (const c of wanted) {

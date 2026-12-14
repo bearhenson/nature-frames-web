@@ -19,6 +19,21 @@
 <body>
   <main id="stage" aria-live="polite"></main>
   <div id="shade"></div>
+  <!-- Bottom-right corner: weather (click to switch °F / °C) above the clock -->
+  <div id="corner">
+    <button id="weather" type="button" hidden></button>
+    <div id="clock" hidden aria-hidden="true"><div id="clock-time"></div><div id="clock-date"></div></div>
+  </div>
+
+  <!-- Sleep overnight: shown over the black screen when the mouse moves or on a tap -->
+  <div id="sleep" hidden>
+    <p id="sleep-text"></p>
+    <button type="button" id="sleep-wake">Show photos anyway</button>
+  </div>
+
+  <!-- Previous and next, at the left and right edges -->
+  <button class="edge" id="prev" title="Previous photo (←)" aria-label="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button class="edge" id="next" title="Next photo (→)" aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
 
   <!-- The credit: who took the photo, where, and links to Unsplash -->
   <section id="credit" aria-label="Photo credit">
@@ -29,6 +44,11 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
       <span></span>
     </a>
+    <!-- Where in the world: a small map and the local time there -->
+    <div id="world" hidden>
+      <a id="world-map" target="_blank" rel="noopener" title="Open in Google Maps"><div class="tiles"></div><span class="pin"></span><span class="osm">© OpenStreetMap</span></a>
+      <span id="world-time"></span>
+    </div>
     <nav id="links"></nav>
   </section>
 
@@ -52,6 +72,15 @@
     <div class="row">
       <button class="round" id="favorite" title="Add to Favorites (L)" aria-label="Add to Favorites" aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.9 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.8 1.1-1.7 2.7-2.8 4.7-2.8 3.4 0 5.7 3.3 4.5 6.7-1.7 4.7-9.2 9.3-9.2 9.3Z"/></svg>
+      </button>
+    </div>
+    <div class="row">
+      <div id="dislike-menu" hidden>
+        <button type="button" id="hide-photo">Hide this photo</button>
+        <button type="button" id="hide-person">Hide all by …</button>
+      </div>
+      <button class="round" id="dislike" title="Not for me" aria-label="Not for me" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 14V3h3v11h-3ZM17 14l-4.2 6.4c-.5.8-1.6 1-2.3.4-.5-.4-.7-1-.5-1.6L11 15H5.2a2 2 0 0 1-2-2.3l1.2-7.6A2.4 2.4 0 0 1 6.8 3H17"/></svg>
       </button>
     </div>
   </div>
@@ -102,6 +131,13 @@
       <h2 id="settings-title">Nature Frames <span class="web">Web</span></h2>
       <p class="welcome" id="welcome" hidden>Pick the categories you love, then press Start. Photos come from Unsplash and change on their own.</p>
 
+      <h3>Zen mode <small>calming photos of water, greenery and wide views, a slower pace, and soothing sound</small></h3>
+      <label class="check"><input type="checkbox" id="zen"> Zen mode <small>(<a href="https://github.com/bearhenson/nature-frames/blob/main/docs/zen-mode-research.md" target="_blank" rel="noopener">why these choices?</a>)</small></label>
+      <div class="zen-sound" id="zen-sound-row">
+        <select id="zen-sound" aria-label="Zen sound"></select>
+        <input type="range" id="zen-volume" min="0" max="1" step="0.05" aria-label="Volume">
+      </div>
+
       <h3>Time on each photo</h3>
       <div class="slider-row">
         <input type="range" id="seconds" min="0" step="1" list="seconds-ticks">
@@ -112,8 +148,23 @@
       <h3>Keep the screen awake <small>after your last mouse move or tap, then let it sleep as usual</small></h3>
       <select id="awake"></select>
 
-      <h3>Categories <small>Unsplash topics · ♥ Favorites shows the photos you loved · none checked shows them all</small></h3>
+      <h3>Categories <small>Unsplash topics · ♥ Favorites shows the photos you loved · none checked shows them all</small>
+        <button type="button" class="link-button" id="edit-topics">Edit list</button></h3>
+      <p class="zen-note" id="zen-topics-note" hidden>Zen mode is on, so its calming photos play in place of these.</p>
       <div id="topics" class="grid"></div>
+      <div class="edit-bar" id="edit-bar" hidden>
+        <small>Click ⊖ to take a category you never use off the list. ♥ Favorites always stays.</small>
+        <button type="button" id="restore-topics" hidden></button>
+      </div>
+      <div class="fav-transfer">
+        <button type="button" id="fav-export" title="Save your Favorites as a file, to import in the Mac app or another browser">Export ♥ Favorites</button>
+        <button type="button" id="fav-import" title="Add the Favorites from a file exported by the Mac app or another browser">Import ♥ Favorites…</button>
+        <input type="file" id="fav-file" accept=".json,application/json" hidden>
+        <small id="fav-note"></small>
+      </div>
+
+      <h3>Hidden with 👎 <small>photos and photographers you chose not to see</small></h3>
+      <div class="hidden-row"><span id="hidden-summary"></span> <button type="button" id="unhide" hidden>Show them again</button></div>
 
       <h3>Transition <small>how one photo gives way to the next</small></h3>
       <div class="segmented" id="transition"></div>
@@ -121,8 +172,30 @@
       <h3>Filter</h3>
       <div class="segmented" id="filter"></div>
 
+      <h3>Clock <small>in the corner of the screen</small></h3>
+      <div class="segmented" id="clock-style"></div>
+      <h3>Night mode <small>dims the photos and picks darker scenes, for a bedside or kitchen photo frame</small></h3>
+      <select id="night"></select>
+
+      <h3>Weather <small>above the clock · click it to switch between °F and °C</small></h3>
+      <div class="segmented" id="weather-style"></div>
+      <form class="weather-place" id="weather-form">
+        <input type="text" id="weather-place" placeholder="Town or city, such as Portland, Maine" autocomplete="off" spellcheck="false">
+        <button type="submit">Show</button>
+        <div class="segmented units" id="weather-unit"></div>
+      </form>
+      <small class="weather-note" id="weather-note"></small>
+
+      <h3>Sleep overnight <small>a black screen, and no photos loaded, between these times</small></h3>
+      <div class="sleep-row">
+        <label class="check"><input type="checkbox" id="sleep-on"> Black screen from</label>
+        <input type="time" id="sleep-from" aria-label="Sleep from">
+        <span>to</span>
+        <input type="time" id="sleep-to" aria-label="Wake at">
+      </div>
+
       <div class="footer">
-        <span class="about">Photos from <a href="https://unsplash.com/?utm_source=nature_frames&amp;utm_medium=referral" target="_blank" rel="noopener">Unsplash</a>. Settings are saved in this browser.</span>
+        <span class="about">Photos from <a href="https://unsplash.com/?utm_source=nature_frames&amp;utm_medium=referral" target="_blank" rel="noopener">Unsplash</a>. Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Settings are saved in this browser.</span>
         <button id="done">Done</button>
       </div>
     </div>

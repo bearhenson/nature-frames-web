@@ -130,6 +130,13 @@ select option { color: #000; }
   font-size: 14px; white-space: nowrap;
 }
 .segmented button[aria-pressed="true"] { background: var(--blue); }
+.fav-transfer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 12px; }
+.fav-transfer button {
+  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22); border-radius: 999px;
+  padding: 6px 14px; font-size: 13px; cursor: pointer;
+}
+.fav-transfer button:hover { background: rgba(255,255,255,0.18); }
+.fav-transfer small { opacity: 0.7; }
 .footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 26px; }
 .about { font-size: 12.5px; opacity: 0.65; }
 #done {
@@ -145,6 +152,29 @@ select option { color: #000; }
 @media (prefers-reduced-motion: reduce) {
   #credit, #shade { transition: none; }
 }
+
+/* The optional clock: bottom-right, small; top-left on phones in portrait,
+   where the credit uses the whole bottom. */
+#clock {
+  position: fixed; text-align: right; pointer-events: none;
+  right: max(48px, 4vw, calc(env(safe-area-inset-right) + 20px));
+  bottom: max(40px, 5vh, calc(env(safe-area-inset-bottom) + 20px));
+  text-shadow: 0 1px 12px rgba(0,0,0,0.6);
+}
+#clock[hidden] { display: none; }
+#clock-time { font: 300 clamp(30px, 3.4vw, 48px)/1 var(--serif); opacity: 0.92; }
+#clock-date { font-size: 15px; font-weight: 500; letter-spacing: 0.02em; opacity: 0.85; margin-top: 6px; }
+#clock-date:empty { display: none; }
+@media (max-width: 640px) {
+  #clock {
+    right: auto; bottom: auto; text-align: left;
+    left: calc(env(safe-area-inset-left) + 20px); top: calc(env(safe-area-inset-top) + 16px);
+  }
+  #clock-time { font-size: 30px; }
+  #clock-date { font-size: 13px; }
+}
+/* Night mode: the words and buttons dim with the photos. */
+body.night #credit, body.night #chrome, body.night #links { filter: brightness(0.75); }
 
 /* --- iPhone, iPad and small laptops -------------------------------------- */
 html, body { height: 100dvh; }
@@ -305,3 +335,146 @@ body:has(#fsinfo:not([hidden])) #playpause { opacity: 0; pointer-events: none; }
   filter: drop-shadow(0 6px 24px rgba(0,0,0,0.35));
 }
 .heart-pop svg { width: 100%; height: 100%; fill: #fff; stroke: none; }
+
+/* --- The corner: weather above the clock ----------------------------------- */
+#corner {
+  position: fixed; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+  right: max(48px, 4vw, calc(env(safe-area-inset-right) + 20px));
+  bottom: max(40px, 5vh, calc(env(safe-area-inset-bottom) + 20px));
+  text-shadow: 0 1px 12px rgba(0,0,0,0.6); pointer-events: none;
+}
+#corner #clock { position: static; }
+#weather {
+  pointer-events: auto; cursor: pointer; background: none; border: 0; padding: 2px 0;
+  font-size: 17px; font-weight: 500; opacity: 0.9; text-shadow: inherit; font-variant-numeric: tabular-nums;
+}
+#weather:hover { opacity: 1; }
+#weather[hidden] { display: none; }
+@media (max-width: 640px) {
+  #corner {
+    right: auto; bottom: auto; align-items: flex-start; text-align: left;
+    left: calc(env(safe-area-inset-left) + 20px); top: calc(env(safe-area-inset-top) + 16px);
+  }
+  #corner #clock { order: -1; }
+  #weather { font-size: 15px; }
+}
+
+/* --- ‹ and › at the edges, shown with the other controls ------------------- */
+.edge {
+  position: fixed; top: 50%; width: 46px; height: 46px; margin-top: -23px; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer; font-size: 22px;
+  background: var(--glass); border: 1px solid var(--line);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
+  opacity: 0; pointer-events: none; transition: opacity 0.4s var(--ease), background 0.2s;
+}
+#prev { left: max(18px, calc(env(safe-area-inset-left) + 10px)); }
+#next { right: max(18px, calc(env(safe-area-inset-right) + 10px)); }
+body.controls .edge { opacity: 0.9; pointer-events: auto; }
+body.controls .edge:disabled { opacity: 0.3; cursor: default; }
+.edge:hover:not(:disabled) { background: rgba(255,255,255,0.22); }
+body:has(#settings:not([hidden])) .edge, body:has(#coach:not([hidden])) .edge { opacity: 0; pointer-events: none; }
+
+/* A click on the photo fades the controls a little faster than usual. */
+body.quick-fade #chrome, body.quick-fade #links, body.quick-fade #playpause, body.quick-fade .edge { transition-duration: 0.25s; }
+body.quick-fade #credit, body.quick-fade #shade { transition-duration: 0.45s; }
+
+/* --- Not for me (👎) -------------------------------------------------------- */
+#dislike-menu { display: flex; gap: 8px; }
+#dislike-menu[hidden] { display: none; }
+#dislike-menu button {
+  font-size: 13px; padding: 7px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  background: var(--glass); border: 1px solid var(--line);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
+}
+#dislike-menu button:hover { background: rgba(255,255,255,0.22); }
+#dislike-menu button[hidden] { display: none; }
+#dislike[aria-expanded="true"] { background: rgba(255,255,255,0.22); }
+@media (max-width: 640px) {
+  #dislike-menu { flex-direction: column; align-items: flex-end; }
+}
+
+/* --- Where in the world: a small map beside the place, the local time ---- */
+#world { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+#world[hidden] { display: none; }
+#world-map {
+  position: relative; display: block; flex: 0 0 auto; width: 112px; height: 72px; overflow: hidden;
+  border-radius: 10px; border: 1px solid rgba(255,255,255,0.35); background: #aad3df;
+  box-shadow: 0 4px 18px rgba(0,0,0,0.35);
+}
+#world-map[hidden] { display: none; }
+#world-map .tiles img { position: absolute; width: 128px; height: 128px; max-width: none; }
+#world-map .pin {
+  position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
+  background: #ff3b30; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.5);
+}
+#world-map .osm {
+  position: absolute; right: 0; bottom: 0; padding: 0 3px; font-size: 7.5px; line-height: 11px;
+  color: #333; background: rgba(255,255,255,0.7); text-shadow: none; border-top-left-radius: 4px;
+}
+#world-time { font-size: 14px; opacity: 0.85; }
+@media (max-height: 520px) {
+  #world { margin-top: 6px; }
+  #world-map { width: 84px; height: 54px; }
+  #world-time { font-size: 13px; }
+}
+
+/* --- Sleep overnight: a black screen ---------------------------------------- */
+#stage { transition: filter 0.6s var(--ease), opacity 2.5s var(--ease); }
+body.sleeping #stage, body.sleeping #shade, body.sleeping #credit, body.sleeping #chrome .row:not(:first-child),
+body.sleeping #playpause, body.sleeping .edge, body.sleeping #corner { opacity: 0 !important; pointer-events: none !important; }
+body.sleeping #chrome #fullscreen, body.sleeping #chrome #hint { visibility: hidden; }
+#sleep {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center;
+  opacity: 0; transition: opacity 0.6s var(--ease); pointer-events: none; color: rgba(255,255,255,0.75);
+}
+#sleep[hidden] { display: none; }
+body.controls #sleep { opacity: 1; pointer-events: auto; }
+#sleep p { font: 400 22px var(--serif); margin: 0 0 14px; }
+#sleep button {
+  font-size: 14px; padding: 8px 18px; border-radius: 999px; cursor: pointer;
+  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22);
+}
+
+/* --- Settings additions ----------------------------------------------------- */
+.panel .check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.panel .check input { accent-color: var(--blue); width: 16px; height: 16px; }
+.panel .check small { opacity: 0.65; }
+.zen-sound { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.zen-sound.off { opacity: 0.45; }
+.zen-sound input[type=range] { flex: 1; max-width: 220px; accent-color: var(--blue); }
+.zen-note { font-size: 13px; opacity: 0.75; margin: -2px 0 10px; }
+.zen-note[hidden] { display: none; }
+.link-button {
+  background: none; border: 0; padding: 0; margin-left: 10px; cursor: pointer;
+  color: #8ab4ff; font-size: 12.5px; font-weight: 500;
+}
+.grid .remove { display: none; }
+.grid.editing .remove {
+  display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%;
+  background: #ff453a; color: #fff; font-size: 15px; line-height: 1; cursor: pointer;
+}
+.grid.editing input { display: none; }
+.grid.editing label { cursor: default; }
+.edit-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; font-size: 12.5px; }
+.edit-bar[hidden] { display: none; }
+.edit-bar small { opacity: 0.7; }
+.edit-bar button, .hidden-row button, .weather-place button[type=submit] {
+  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22); border-radius: 999px;
+  padding: 6px 14px; font-size: 13px; cursor: pointer;
+}
+.edit-bar button[hidden], .hidden-row button[hidden] { display: none; }
+.hidden-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 14px; }
+#hidden-summary { opacity: 0.85; }
+.weather-place { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.weather-place input[type=text] {
+  flex: 1 1 220px; font: inherit; font-size: 14px; color: #fff; background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.18); border-radius: 8px; padding: 6px 10px;
+  -webkit-user-select: text; user-select: text;
+}
+.weather-place .units { flex: 0 0 auto; }
+.weather-note { display: block; margin-top: 6px; opacity: 0.7; font-size: 12.5px; }
+.sleep-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: 14px; }
+.sleep-row input[type=time] {
+  font: inherit; font-size: 14px; color: #fff; background: rgba(255,255,255,0.1); color-scheme: dark;
+  border: 1px solid rgba(255,255,255,0.18); border-radius: 8px; padding: 5px 8px;
+}

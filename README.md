@@ -4,6 +4,8 @@
 
 **Open it:** https://bearhenson.github.io/nature-frames-web/
 
+Tick **[Zen mode](#zen-mode)** in Settings for calming photos at a slower pace, with soothing sound.
+
 The Mac app opens on its own when the Mac is idle. This web version is a page you open whenever you want it: on a spare screen, a TV, or a tablet on a stand.
 
 ## Features
@@ -13,8 +15,13 @@ The Mac app opens on its own when the Mac is idle. This web version is a page yo
 - The first photo appears in about a second, and the next one loads in the background while the current one shows, so each change is instant. Images come in modern formats (AVIF or WebP) at standard sizes for speed.
 - **Categories mix**: choose several and they take turns, in a shuffled order.
 - Each new photo shows a short credit: the category, the photo's title, "Photo by … on Unsplash" with links, and **where it was taken** with a link to Google Maps (when the photographer gave a location). Then the credit fades and the photo has the screen to itself.
+- **Where in the world.** When the photo has a map position (most located photos do), a small **map** with a red pin sits under the place name, with the **local time there**, such as "3:12 PM there · 6 hours ahead". Click the map to open Google Maps. The map is from [OpenStreetMap](https://www.openstreetmap.org/copyright); the time zone comes with the photo list (the builder looks it up once per photo, free, with [Open-Meteo](https://open-meteo.com/)). Neither uses Unsplash requests.
+- **Weather in the corner**, if you like (Settings › Weather, off at first): type your town or city and the weather now (such as "☁️ 48°F Drizzle") shows in the bottom-right corner, above the clock (top-left on phones). Hover to see which place it's for. **Click it to switch between °F and °C**; the choice is remembered. The weather comes from [Open-Meteo](https://open-meteo.com/), free and with no key or account, so it never touches the Unsplash limit; each browser checks it at most every 30 minutes, and not while asleep. Only the place you type is sent, to find it on the map.
+- **Sleeps overnight**, if you like (Settings › Sleep overnight, off at first): between the times you choose (10:00 PM to 7:00 AM at first), the photo fades to black, the controls, clock and weather go away, and no photos load. In the morning a fresh photo fades in by itself. Move the mouse (or tap) to see when it wakes, with a **Show photos anyway** button; **Space** does the same, until the morning.
 - **Full screen** with the ⤢ button or the **F** key. **Esc** leaves full screen.
 - Moving the mouse (or tapping) shows the controls and link buttons for a few seconds: **More by** the photographer, **This photo & related images**, and **More … photos** in the same category. Links open in a new tab, so the slideshow keeps playing.
+- **Click the photo** to hide the controls straight away: the credit, links and buttons fade a little faster than on their own. A small nudge of the mouse right after doesn't bring them back; a real move or another click does.
+- **‹ and ›** at the left and right edges show with the other controls: previous and next photo. ‹ is dimmed when there's no earlier photo to go back to.
 - **Keeps the screen awake** for as long as you choose after your last mouse move or tap (5 minutes to 4 hours, or while the page is open), then lets it sleep as usual. Uses the browser's Screen Wake Lock, where available.
 
 ### iPhone, iPad and Mac
@@ -24,14 +31,31 @@ The Mac app opens on its own when the Mac is idle. This web version is a page yo
 
 ### Touch (iPhone and iPad)
 - **Swipe left**: next photo. **Swipe right**: previous photo. The photo follows your finger, and the next or previous one slides in beside it, as in the Photos app. Let go partway to stay on the current photo; a quick flick is enough.
-- **Tap**: show or hide the options: a **Pause** button in the middle, the credit and links, Settings, download and ♥.
+- **Tap**: show or hide the options: a **Pause** button in the middle, ‹ › at the edges, the credit and links, Settings, download, ♥ and 👎.
 - **Double-tap**: add the photo to **Favorites** (a heart pops where you tapped).
 - **Press and hold**: open Settings.
 
 ### Keyboard and mouse
-- **←** and **→**: previous and next photo (← goes back through the last 12).
+- **← and →** (or the **‹ ›** buttons at the edges): previous and next photo (← goes back through the last 12).
 - **Space**: pause or play. **Double-click**: add the photo to Favorites. **L**: add the photo to Favorites, or remove it.
 - **F**: full screen. **Esc**: leave full screen, or close Settings.
+- **Click the photo**: hide the controls (or show them).
+
+### Zen mode
+- **A calmer slideshow, chosen from the research on what soothes people** (Settings › Zen mode, off at first). Tick it and the slideshow switches straight away to:
+  - **Calming photos**: calm lakes, misty forests, ocean shores, waterfalls, green meadows and mountain valleys. Scenes with water, greenery and wide views are the ones studies find most restful. Photos that are very dark or a loud red or magenta on average are skipped, using the colour Unsplash already sends. These six take the place of your chosen categories while Zen mode is on, and the credit reads "Zen · Calm lake" and so on.
+  - **A slower pace**: each photo stays at least 30 seconds, always with a slow 4-second cross-fade and a gentler drift.
+  - **Calming sound**, if you like: **Ocean waves** (at first), **Gentle rain**, **Soft tones**, or **No sound**, with a volume slider. The waves roll in about six times a minute, the pace of slow, calming breathing; the soft tones are a few slow notes over a low drone that swells and fades at that same pace. The sound fades in gently and stays quiet while the slideshow sleeps overnight.
+- **The sound is made in your browser as it plays**, the same sounds as the Mac app, so there are no recordings or music to license and nothing is downloaded or streamed. Browsers only start sound after a click, tap or key, so when the page opens in Zen mode a note says "click for sound" (or "tap for sound").
+- On iPhone and iPad, the ring/silent switch mutes web sound: turn it to ring to hear it.
+- **Why these choices?** The research behind each one, in plain language with sources, is in the Mac app's [Zen mode: what the research says calms us](https://github.com/bearhenson/nature-frames/blob/main/docs/zen-mode-research.md).
+- Its photos come from six extra searches in the photo list; each builder run refreshes two of them in turn (about two more Unsplash requests every 3 hours).
+
+### Not for me (👎)
+- **The 👎 button** (below ♥) is the opposite of ♥. Click or tap it and two choices appear beside it: **Hide this photo**, or **Hide all by** the photographer. Pick one and the slideshow moves straight on to the next photo.
+- Hidden photos and photographers never come back: not in any category, not offline, not in Favorites (hiding a favorite also takes it out of Favorites), and not when going back with ←.
+- Only the photo's ID or the photographer's username (and a name to show in Settings) is kept, in this browser. It costs no Unsplash requests.
+- Changed your mind? Settings › **Hidden with 👎** shows how many photos and photographers are hidden (hover to see the names), with a **Show them again** button.
 
 ### Pause and play
 - Tap the photo (or press **Space** on a Mac) and choose **Pause** in the middle of the screen. The photo stops moving, and the options **stay on screen** while paused; you can still swipe or use ← → to look around.
@@ -42,7 +66,8 @@ The Mac app opens on its own when the Mac is idle. This web version is a page yo
 - The **♥ button** (below the ⤓ download button) adds the photo on screen too; it fills in red. Press it again to remove the photo. On a keyboard, **L** does the same.
 - In Settings, **♥ Favorites** is the first category, with the number of photos you've saved. Tick it alone for a **Favorites-only slideshow**, or with other categories to mix your favorites in.
 - Each favorite keeps its credit, location and links, and the credit reads "♥ Favorites · Nature" (or whichever category it came from).
-- Favorites are saved in this browser (up to 1,000), like your settings, so each device keeps its own list. The Mac app has its own Favorites.
+- Favorites are saved in this browser (up to 1,000), like your settings, so each device keeps its own list.
+- **Move them between devices and the Mac app:** in Settings, **Export ♥ Favorites** downloads *Nature Frames Favorites.json*; **Import ♥ Favorites…** adds the photos from such a file, made by another browser or by the Mac app (Settings › Export ♥ Favorites there). Only photos you don't have yet are added, so importing twice is harmless.
 
 ### Download
 - The ⤓ button (below the ⚙︎ gear) downloads the full-size photo through **Unsplash's own download link**, which credits the photographer.
@@ -50,24 +75,38 @@ The Mac app opens on its own when the Mac is idle. This web version is a page yo
 
 ### Settings (the ⚙︎ gear)
 Saved in each visitor's own browser. The first visit opens Settings so you can pick categories.
+- **Zen mode**: tick it for calming photos at a slower pace, then pick a **sound** and its volume. See [Zen mode](#zen-mode).
 - **Time on each photo**: 10, 15 or 20 seconds, then every 30 seconds up to 5 minutes, every minute up to 10, and every 5 minutes up to 30.
 - **Keep the screen awake**: as above.
 - **Categories**: Nature, Travel, Animals, **NASA** (NASA's own Unsplash account), Wallpapers, Architecture, Street Photography, People, Film, Textures and more. None checked shows them all.
+- **Fewer categories to choose from**: click **Edit list** beside Categories, then the red ⊖ next to any category you never use. It leaves the list (and stops showing, if it was ticked), and stays gone next time. **Bring back … removed** puts them all back. ♥ Favorites always stays. Click **Done editing** to tick boxes again.
+- **🕰 Right now** (a category): photos that suit the moment: **sunrise** early in the morning (5 to 9), **sunset** in the evening (5 PM to 9 PM), **the night sky** at night, and **the season** the rest of the day (spring blossom, summer, autumn leaves, winter snow; flipped for visitors south of the equator, judged by their time zone). Tick it alone or mix it with others. Its photos come from seven extra searches in the photo list; each builder run refreshes two of them in turn, so it costs only about two more API requests every 3 hours.
 - **Transition**: Cross-fade, Fade to Black, Slide, Push or Zoom.
 - **Filter**: Original, Ansel Adams, Sepia, Moody, Faded Film or Vintage.
+- **Clock**: Off, Time, or Time and date, shown small in the bottom-right corner (top-left on phones in portrait). It follows the device's 12- or 24-hour setting.
+- **Hidden with 👎**: how many photos and photographers you've hidden, with **Show them again**. See [Not for me](#not-for-me-).
+- **Weather**: **Off**, **Temperature** (such as "48°F"), or **Temperature and sky** (such as "48°F Drizzle"). Type a town or city (add the state or country after a comma to pick between places with the same name, such as *Portland, Maine*) and press **Show**. Beside it, **°F / °C** picks the unit (at first, whichever your device's region uses); clicking the temperature on screen switches it too.
+- **Sleep overnight**: tick **Black screen from** and pick the times (10:00 PM to 7:00 AM at first). It applies right away.
+- **Night mode**: Off, from 9 PM to 7 AM, 10 PM to 6 AM, 11 PM to 7 AM, or Always. During those hours the photos **dim** and **darker scenes** are picked (by each photo's main colour), so a phone, iPad or laptop can sit by the bed or in the kitchen as a photo frame. The credit and buttons dim too.
 
 ### Offline
 - The page keeps the last 100 photos shown on each device. If the connection drops, the slideshow carries on with them.
 
 ### Differences from the Mac app
-- It doesn't start on its own when the computer is idle; browsers can't do that.
-- No best-guess locations for photos without one: on a public site that would spend the owner's Anthropic credit.
-- Download goes through Unsplash's download link instead of saving to a folder.
-- Favorites are kept separately: in each browser here, and on the Mac in the app.
+The website has everything the Mac app has, except what a web page can't do or shouldn't do on a public site:
+- **No starting on its own** when the computer is idle, no "Play for" hand-over to the screen saver, and no menu-bar button: browsers can't do those. Open the page when you want it.
+- **No best-guess locations** for photos without one: on a public site every visitor's click would spend the owner's Anthropic credit.
+- **No "your own categories"** (typing any search word): each visitor's searches would need their own Unsplash requests, and the shared demo key allows only 50 an hour. The website plays from a photo list built every 3 hours instead.
+- **No panorama across several displays**: a web page lives in one window on one screen.
+- **No smart drift** toward the photo's subject: the Mac finds it with Apple's Vision on the Mac itself; a browser has no such built-in tool, so the drift goes toward a random point.
+- **The map is a street map** (OpenStreetMap) rather than Apple's satellite map, which only Mac apps can use.
+- **Download** goes through Unsplash's download link instead of saving to a folder.
+- **Favorites and 👎 hidden photos** are kept separately in each browser and in the Mac app. Favorites move between them with Export and Import.
+- **Web only:** touch gestures, the Home Screen app, full screen with F, the keep-the-screen-awake timer, and Night mode.
 
 ## How it works
 Visitors never call the Unsplash API and the access key never reaches a browser.
-1. Every 3 hours a GitHub Action ([`.github/workflows/publish.yml`](.github/workflows/publish.yml)) runs [`scripts/build-catalogue.mjs`](scripts/build-catalogue.mjs). It fetches 30 fresh photos per category (one request each, about 21 in all) and merges them with the list already on the site, keeping up to 120 per category.
+1. Every 3 hours a GitHub Action ([`.github/workflows/publish.yml`](.github/workflows/publish.yml)) runs [`scripts/build-catalogue.mjs`](scripts/build-catalogue.mjs). It fetches 30 fresh photos per category (one request each, about 21 in all), plus two of the seven "Right now" searches and two of the six Zen mode searches in turn, and merges them with the list already on the site, keeping up to 120 per category. It also looks up the time zone of each new photo's map position with Open-Meteo (free, no key, not Unsplash), for the "local time there" line.
 2. The Action publishes `site/` plus that list (`data/catalogue.json`) to GitHub Pages.
 3. The page reads the list and loads the images straight from Unsplash (hotlinked, as Unsplash asks), which doesn't count against the API limit. So any number of visitors costs no API requests.
 
@@ -79,10 +118,12 @@ cp .env.example .env          # then paste your Unsplash access key into .env
 CATEGORIES=nature,nasa node scripts/build-catalogue.mjs   # a small photo list (3 requests)
 python3 -m http.server 8417 --directory site
 ```
-Then open http://localhost:8417. Leave out `CATEGORIES` to fetch every category (about 21 requests).
+Then open http://localhost:8417. Leave out `CATEGORIES` to fetch every category (about 25 requests). For a quick test without using any requests, download the live list instead: `curl -o site/data/catalogue.json https://bearhenson.github.io/nature-frames-web/data/catalogue.json`.
 
 ## About the Unsplash limit
-The key is a "demo" key: 50 API requests an hour, shared with the Mac app if it uses the same key. Each refresh uses about 21, and the builder stops early when fewer than 8 are left, keeping the photos it already has. For a public site Unsplash expects **production access** (free, 5,000 requests an hour): apply from the app's page at [unsplash.com/oauth/applications](https://unsplash.com/oauth/applications).
+The key is a "demo" key: 50 API requests an hour, shared with the Mac app if it uses the same key. Each refresh uses about 25, and the builder stops early when fewer than 8 are left, keeping the photos it already has. For a public site Unsplash expects **production access** (free, 5,000 requests an hour): apply from the app's page at [unsplash.com/oauth/applications](https://unsplash.com/oauth/applications).
 
 ## Credits
 Photos by their photographers on [Unsplash](https://unsplash.com/?utm_source=nature_frames&utm_medium=referral), under the [Unsplash License](https://unsplash.com/license?utm_source=nature_frames&utm_medium=referral). Every photo shows its photographer's name with a link to their profile.
+
+Weather and time zones by [Open-Meteo.com](https://open-meteo.com/). Maps © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Zen mode's sounds are generated in the browser, so they use no recordings or music by anyone else.

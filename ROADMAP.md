@@ -3,6 +3,7 @@
 ## Milestone 1: the website (done)
 - [x] Photo list built by a GitHub Action every 3 hours; no key in the browser
 - [x] Full-screen slideshow with drift, mixed categories (including NASA)
+- [x] Two NASA categories: NASA (NASA sites) from NASA's own APIs (Astronomy Picture of the Day, EPIC's whole Earth, the NASA Image Library), which can't be removed from the list, and NASA (Unsplash), NASA's Unsplash account
 - [x] Credit with photographer links, location with Google Maps, link buttons
 - [x] ← → browsing, swipe on touch screens, F for full screen
 - [x] Settings: time on each photo, keep screen awake, categories, transition, filter
@@ -64,7 +65,7 @@ The same list is kept in both repos' `ROADMAP.md`. Ranked roughly by how much jo
 - [ ] **Describe the photo** (Both): read Unsplash's own short description of the photo aloud with VoiceOver, and show it on request, for accessibility.
 
 **Our planet**
-- [ ] **Earth today** (Both): NASA's daily full-disc photo of Earth from space (the EPIC camera) as a category. NASA's API is free; the website's builder would fetch it once a day.
+- [ ] **Earth today** (Both; in the NASA category on both, once nature-frames#20 and this repo's NASA pull request merge): NASA's daily full-disc photo of Earth from space (the EPIC camera) as a category. NASA's API is free; the website's builder would fetch it once a day.
 - [ ] **Protect what you see** (Both): an optional link under a national park or reserve photo to the group that looks after it. No tracking and no ads.
 
 ## 🔭 Ideas: more photo sources

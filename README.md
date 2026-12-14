@@ -78,7 +78,7 @@ Saved in each visitor's own browser. The first visit opens Settings so you can p
 - **Zen mode**: tick it for calming photos at a slower pace, then pick a **sound** and its volume. See [Zen mode](#zen-mode).
 - **Time on each photo**: 10, 15 or 20 seconds, then every 30 seconds up to 5 minutes, every minute up to 10, and every 5 minutes up to 30.
 - **Keep the screen awake**: as above.
-- **Categories**: Nature, Travel, Animals, **NASA** (NASA's own Unsplash account), Wallpapers, Architecture, Street Photography, People, Film, Textures and more. None checked shows them all.
+- **Categories**: Nature, Travel, Animals, **NASA (NASA sites)** (NASA's own imagery, straight from NASA: see [NASA](#nasa); Edit list can't remove it), **NASA (Unsplash)** (NASA's Unsplash account), Wallpapers, Architecture, Street Photography, People, Film, Textures and more. None checked shows them all.
 - **Fewer categories to choose from**: click **Edit list** beside Categories, then the red ⊖ next to any category you never use. It leaves the list (and stops showing, if it was ticked), and stays gone next time. **Bring back … removed** puts them all back. ♥ Favorites always stays. Click **Done editing** to tick boxes again.
 - **🕰 Right now** (a category): photos that suit the moment: **sunrise** early in the morning (5 to 9), **sunset** in the evening (5 PM to 9 PM), **the night sky** at night, and **the season** the rest of the day (spring blossom, summer, autumn leaves, winter snow; flipped for visitors south of the equator, judged by their time zone). Tick it alone or mix it with others. Its photos come from seven extra searches in the photo list; each builder run refreshes two of them in turn, so it costs only about two more API requests every 3 hours.
 - **Transition**: Cross-fade, Fade to Black, Slide, Push or Zoom.
@@ -104,18 +104,23 @@ The website has everything the Mac app has, except what a web page can't do or s
 - **Favorites and 👎 hidden photos** are kept separately in each browser and in the Mac app. Favorites move between them with Export and Import.
 - **Web only:** touch gestures, the Home Screen app, full screen with F, the keep-the-screen-awake timer, and Night mode.
 
+## NASA
+The **NASA (NASA sites)** category shows NASA's own pictures, the same three sources as the Mac app: the **Astronomy Picture of the Day** (a random mix from its archive; videos skipped), **the whole Earth today** from the EPIC camera on DSCOVR (shown whole on black, not cropped), and **NASA's image library** (Hubble, Webb, Mars, Saturn, the Sun and more). Each is credited the way NASA asks ("Image: NASA/JPL-Caltech · NASA Image Library", or the named owner of an APOD picture). Under the credit, a sentence or two from NASA's own description says what you're looking at, and the links go to the picture's page at NASA, more from the same NASA source, and **Learn more on Wikipedia** (Wikipedia's search, straight to the article when the name matches one). The download button opens NASA's full-size file, and the credits note says when a picture belongs to someone other than NASA. NASA pictures can be Favorites and move to the Mac app with the rest.
+
+The builder fetches them every 3 hours like the rest: three requests a run, none of them Unsplash's. Only the APOD request uses a key, NASA's free key from [api.nasa.gov](https://api.nasa.gov), stored as the repository secret `NASA_API_KEY` (and locally in `.env`); it never goes into the photo list.
+
 ## How it works
 Visitors never call the Unsplash API and the access key never reaches a browser.
-1. Every 3 hours a GitHub Action ([`.github/workflows/publish.yml`](.github/workflows/publish.yml)) runs [`scripts/build-catalogue.mjs`](scripts/build-catalogue.mjs). It fetches 30 fresh photos per category (one request each, about 21 in all), plus two of the seven "Right now" searches and two of the six Zen mode searches in turn, and merges them with the list already on the site, keeping up to 120 per category. It also looks up the time zone of each new photo's map position with Open-Meteo (free, no key, not Unsplash), for the "local time there" line.
+1. Every 3 hours a GitHub Action ([`.github/workflows/publish.yml`](.github/workflows/publish.yml)) runs [`scripts/build-catalogue.mjs`](scripts/build-catalogue.mjs). It fetches 30 fresh photos per category (one Unsplash request each, about 21 in all; NASA (NASA sites) comes from NASA), plus two of the seven "Right now" searches and two of the six Zen mode searches in turn, and merges them with the list already on the site, keeping up to 120 per category. It also looks up the time zone of each new photo's map position with Open-Meteo (free, no key, not Unsplash), for the "local time there" line.
 2. The Action publishes `site/` plus that list (`data/catalogue.json`) to GitHub Pages.
 3. The page reads the list and loads the images straight from Unsplash (hotlinked, as Unsplash asks), which doesn't count against the API limit. So any number of visitors costs no API requests.
 
-The access key is stored as the repository secret `UNSPLASH_ACCESS_KEY`.
+The access key is stored as the repository secret `UNSPLASH_ACCESS_KEY`, and NASA's key as `NASA_API_KEY`.
 
 ## Run it locally
 ```bash
 cp .env.example .env          # then paste your Unsplash access key into .env
-CATEGORIES=nature,nasa node scripts/build-catalogue.mjs   # a small photo list (3 requests)
+CATEGORIES=nature,nasa node scripts/build-catalogue.mjs   # a small photo list (1 Unsplash request, 3 to NASA)
 python3 -m http.server 8417 --directory site
 ```
 Then open http://localhost:8417. Leave out `CATEGORIES` to fetch every category (about 25 requests). For a quick test without using any requests, download the live list instead: `curl -o site/data/catalogue.json https://bearhenson.github.io/nature-frames-web/data/catalogue.json`.

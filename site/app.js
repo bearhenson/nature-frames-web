@@ -30,7 +30,13 @@ const FILTERS = {
   vintage: ["Vintage", "sepia(0.42) saturate(1.2) contrast(1.08) hue-rotate(-8deg)"],
 };
 
-const defaults = { seconds: 15, awakeMinutes: 10, topics: ["nature"], transition: "crossFade", filter: "original", clock: "off", night: "off" };
+const defaults = {
+  seconds: 15, awakeMinutes: 10, topics: ["nature"], transition: "crossFade", filter: "original", clock: "off", night: "off",
+  zen: false, zenSound: "ocean", zenVolume: 0.5,
+  weather: "off", weatherPlace: null, fahrenheit: null,
+  sleep: false, sleepFrom: "22:00", sleepTo: "07:00",
+  removed: [],
+};
 const firstVisit = !localStorage.getItem(STORE);
 const settings = { ...defaults, ...JSON.parse(localStorage.getItem(STORE) || "{}") };
 function saveSettings() { localStorage.setItem(STORE, JSON.stringify(settings)); }
@@ -144,7 +150,8 @@ async function importFavorites(file) {
     if (!id || have.has(id) || !raw?.startsWith("https://images.unsplash.com/")
         || !page?.startsWith("https://unsplash.com/") || !profile?.startsWith("https://unsplash.com/")) continue;
     const loc = p.location && str(p.location.name)
-      ? { name: p.location.name, ...(typeof p.location.lat === "number" && typeof p.location.lng === "number" && { lat: p.location.lat, lng: p.location.lng }) }
+      ? { name: p.location.name, ...(typeof p.location.lat === "number" && typeof p.location.lng === "number" && { lat: p.location.lat, lng: p.location.lng }),
+          ...(str(p.location.tz) && { tz: p.location.tz }) }
       : null;
     added.push({
       id, title: str(p.title) || "Untitled", color: str(p.color) || "#222",
@@ -195,25 +202,38 @@ const feed = {
     const available = catalogue.categories.map((c) => c.slug).filter((s) => catalogue.photos[s]?.length);
     // "Right now" stands for the moment that fits the time and season.
     const now = momentSlug();
-    const chosen = [...new Set(settings.topics.map((s) => (s === "now" ? now : s)))].filter((s) => s && available.includes(s));
+    // Zen mode: its calming categories in place of the chosen ones.
+    if (settings.zen) {
+      const zen = available.filter((s) => s.startsWith("zen-"));
+      if (zen.length) return zen;
+      if (available.includes("nature")) return ["nature"];
+    }
+    const removed = settings.removed || [];
+    const chosen = [...new Set(settings.topics.filter((s) => !removed.includes(s)).map((s) => (s === "now" ? now : s)))]
+      .filter((s) => s && available.includes(s));
     // None chosen shows every listed category (Favorites only when picked).
     if (chosen.length) return chosen;
-    const all = available.filter((s) => s !== "favorites" && !isHidden(s));
+    const all = available.filter((s) => s !== "favorites" && !isHidden(s) && !removed.includes(s));
     return all.length ? all : available;
   },
   reset() { this.turn = []; this.decks = {}; },
   next() {
     const slugs = this.activeSlugs();
     if (!slugs.length) return null;
-    for (let tries = 0; tries < 40; tries++) {
+    for (let tries = 0; tries < 80; tries++) {
       if (!this.turn.length) this.turn = shuffle([...slugs]);
       const slug = this.turn.pop();
       if (!this.decks[slug]?.length) this.decks[slug] = shuffle([...catalogue.photos[slug]]);
       const photo = this.decks[slug].pop();
+      if (!photo) continue;
+      // Hidden with 👎: never again.
+      if (isUnwanted(photo)) continue;
       // The same photo can sit in two categories; don't repeat it soon.
       if (this.recentIds.includes(photo.id) && tries < 30) continue;
       // Night mode: pass over bright photos (by Unsplash's main colour).
       if (nightNow() && brightness(photo.color) > 0.45 && tries < 25) continue;
+      // Zen mode: pass over very dark or loud red and magenta photos.
+      if (settings.zen && !zenSuits(photo.color) && tries < 25) continue;
       this.recentIds = [photo.id, ...this.recentIds].slice(0, 30);
       return { photo, slug };
     }
@@ -281,7 +301,7 @@ async function preload(item, quick = false) {
 // change is instant.
 let upcoming = null; // { item, img: Promise<Image|null> }
 function prepareNext() {
-  if (upcoming || forward.length) return;
+  if (upcoming || forward.length || sleeping) return;
   const item = feed.next();
   if (!item) { upcoming = null; return; }
   const u = { item, img: preload(item).catch(() => null), loaded: null };
@@ -352,6 +372,7 @@ async function show(item, { backward = false, ready = null, quick = false, swipe
   if (current && !backward) history = [...history, { photo: current.photo, slug: current.slug, src: current.src }].slice(-HISTORY);
   current = { ...item, el, src: img.src };
   rememberRecent(item.photo, item.slug);
+  updateEdges();
   renderCredit();
   flashCredit();
   busy = false;
@@ -366,17 +387,18 @@ function drift(img, photo) {
   img.getAnimations().forEach((a) => a.cancel());
   img.style.objectPosition = "";
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const duration = (settings.seconds + 4) * 1000;
+  const duration = (photoSeconds() + 4) * 1000;
+  const zen = settings.zen; // a gentler drift in Zen mode
   const overflow = (photo.w / photo.h) / (innerWidth / innerHeight);
   if (overflow > 1.25) {
     const [from, to] = Math.random() < 0.5 ? ["0%", "100%"] : ["100%", "0%"];
     img.animate([{ objectPosition: `${from} 50%`, transform: "scale(1.02)" },
-                 { objectPosition: `${to} 50%`, transform: "scale(1.06)" }],
+                 { objectPosition: `${to} 50%`, transform: zen ? "scale(1.04)" : "scale(1.06)" }],
       { duration, easing: "ease-in-out", fill: "forwards" });
     return;
   }
   img.style.transformOrigin = `${20 + Math.random() * 60}% ${20 + Math.random() * 60}%`;
-  img.animate([{ transform: "scale(1)" }, { transform: "scale(1.12)" }],
+  img.animate([{ transform: "scale(1)" }, { transform: zen ? "scale(1.06)" : "scale(1.12)" }],
     { duration, easing: "linear", fill: "forwards" });
 }
 
@@ -402,6 +424,8 @@ function transition(from, to, backward, swipe = null) {
     from.animate([{ transform: `translateX(${x}px)` }, { transform: `translateX(${-dir * w}px)` }], ease);
     return to.animate([{ transform: `translateX(${dir * w + x}px)` }, { transform: "none" }], ease).finished;
   }
+  // Zen mode: always a slow 4-second cross-fade.
+  if (settings.zen) return to.animate([{ opacity: 0 }, { opacity: 1 }], opts(4000)).finished;
   switch (settings.transition) {
     case "fadeToBlack":
       to.style.opacity = 0;
@@ -421,12 +445,15 @@ function transition(from, to, backward, swipe = null) {
   }
 }
 
-function schedule(seconds = settings.seconds) {
+// Seconds on each photo: in Zen mode, never less than 30.
+function photoSeconds() { return settings.zen ? Math.max(30, settings.seconds) : settings.seconds; }
+function schedule(seconds = photoSeconds()) {
   clearTimeout(timer);
-  if (!paused) timer = setTimeout(() => advance(), seconds * 1000);
+  if (!paused && !sleeping) timer = setTimeout(() => advance(), seconds * 1000);
 }
 
 async function advance(opts = {}) {
+  if (sleeping) return;
   if (busy || settingsOpen()) return schedule(5);
   if (forward.length) return show(forward.pop(), opts);
   if (upcoming) {
@@ -442,7 +469,7 @@ async function advance(opts = {}) {
 }
 
 function goBack(opts = {}) {
-  if (busy || !history.length) return;
+  if (busy || sleeping || !history.length) return;
   forward.push({ photo: current.photo, slug: current.slug, src: current.src });
   const prev = history.pop();
   show({ photo: prev.photo, slug: prev.slug, src: prev.src }, { ...opts, backward: true });
@@ -459,7 +486,8 @@ function status(text) {
 function renderCredit() {
   const { photo, slug } = current;
   const home = homeSlug(photo, slug);
-  const title = slug === "favorites" ? ["♥ Favorites", categoryTitle(home)].filter(Boolean).join(" · ") : categoryTitle(slug);
+  const title = slug === "favorites" ? ["♥ Favorites", categoryTitle(home)].filter(Boolean).join(" · ")
+    : slug.startsWith("zen-") ? `Zen · ${categoryTitle(slug)}` : categoryTitle(slug);
   $("kicker").textContent = title || "Unsplash";
   updateHeart();
   $("title").textContent = photo.title;
@@ -477,6 +505,7 @@ function renderCredit() {
   } else {
     place.hidden = true;
   }
+  renderWorld(photo);
 
   const links = $("links");
   links.replaceChildren();
@@ -532,6 +561,7 @@ function hideControls(now = false) {
   }
   document.body.classList.remove("controls");
   document.body.classList.add("idle");
+  toggleDislikeMenu(false);
 }
 // A touch screen: phones, and iPads even with a keyboard or trackpad attached
 // (iPad Safari reports itself as a Mac, but with touch points).
@@ -681,12 +711,63 @@ function buildSettings() {
   awake.value = AWAKE.some(([m]) => m === settings.awakeMinutes) ? settings.awakeMinutes : 10;
   awake.onchange = () => { settings.awakeMinutes = Number(awake.value); saveSettings(); keepAwake(); };
 
+  buildTopics();
+
+  segmented($("transition"), TRANSITIONS, "transition", () => {});
+  segmented($("filter"), Object.entries(FILTERS).map(([k, [t]]) => [k, t]), "filter", applyFilter);
+  segmented($("clock-style"), CLOCKS, "clock", updateClock);
+
+  const night = $("night");
+  night.innerHTML = NIGHTS.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
+  night.value = NIGHTS.some(([v]) => v === settings.night) ? settings.night : "off";
+  night.onchange = () => { settings.night = night.value; saveSettings(); checkNight(); };
+
+  // Zen mode
+  $("zen").checked = settings.zen;
+  $("zen").onchange = () => { settings.zen = $("zen").checked; saveSettings(); zenChanged(); topicsChanged(); };
+  const zs = $("zen-sound");
+  zs.innerHTML = ZEN_SOUNDS.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
+  zs.value = settings.zenSound;
+  zs.onchange = () => { settings.zenSound = zs.value; saveSettings(); updateZenSound(); };
+  const zv = $("zen-volume");
+  zv.value = settings.zenVolume;
+  zv.oninput = () => { settings.zenVolume = Number(zv.value); saveSettings(); updateZenSound(); };
+
+  // Weather
+  buildWeatherSettings();
+  $("weather-form").onsubmit = (e) => { e.preventDefault(); setWeatherPlace($("weather-place").value); };
+
+  // Sleep overnight
+  $("sleep-on").checked = settings.sleep;
+  $("sleep-from").value = settings.sleepFrom;
+  $("sleep-to").value = settings.sleepTo;
+  const sleepChanged = () => {
+    settings.sleep = $("sleep-on").checked;
+    settings.sleepFrom = $("sleep-from").value || defaults.sleepFrom;
+    settings.sleepTo = $("sleep-to").value || defaults.sleepTo;
+    saveSettings();
+    sleepOverride = false;
+    checkSleep();
+  };
+  $("sleep-on").onchange = $("sleep-from").onchange = $("sleep-to").onchange = sleepChanged;
+
+  // Hidden with 👎
+  updateUnwantedSummary();
+  $("unhide").onclick = unhideAll;
+
+  // Edit list
+  $("edit-topics").onclick = () => setEditingTopics(!editingTopics);
+  $("restore-topics").onclick = () => { settings.removed = []; saveSettings(); buildTopics(); };
+}
+
+function buildTopics() {
   const topics = $("topics");
   topics.replaceChildren();
   // Favorites, then "Right now" (when there are photos for it), then the
   // categories; the time-and-season ones are only reached through Right now.
+  const removed = settings.removed || [];
   const listed = catalogue.categories.filter((c) => !c.hidden);
-  const hasMoments = catalogue.categories.some((c) => c.hidden && catalogue.photos[c.slug]?.length);
+  const hasMoments = catalogue.categories.some((c) => c.slug.startsWith("moment-") && catalogue.photos[c.slug]?.length);
   if (hasMoments) listed.splice(listed[0]?.slug === "favorites" ? 1 : 0, 0, { slug: "now", title: "Right now" });
   for (const c of listed) {
     const label = document.createElement("label");
@@ -708,18 +789,22 @@ function buildSettings() {
     } else {
       label.append(box, c.title);
     }
+    if (removed.includes(c.slug)) continue;
+    // Editing: a ⊖ to take the category off the list (not Favorites).
+    if (c.slug !== "favorites") {
+      const minus = document.createElement("button");
+      minus.type = "button";
+      minus.className = "remove";
+      minus.textContent = "⊖";
+      minus.title = `Take ${c.slug === "now" ? "Right now" : c.title} off the list`;
+      minus.setAttribute("aria-label", minus.title);
+      minus.onclick = (e) => { e.preventDefault(); removeTopic(c.slug); };
+      label.prepend(minus);
+    }
     topics.append(label);
   }
   updateFavoritesLabel();
-
-  segmented($("transition"), TRANSITIONS, "transition", () => {});
-  segmented($("filter"), Object.entries(FILTERS).map(([k, [t]]) => [k, t]), "filter", applyFilter);
-  segmented($("clock-style"), CLOCKS, "clock", updateClock);
-
-  const night = $("night");
-  night.innerHTML = NIGHTS.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
-  night.value = NIGHTS.some(([v]) => v === settings.night) ? settings.night : "off";
-  night.onchange = () => { settings.night = night.value; saveSettings(); checkNight(); };
+  updateRestoreButton();
 }
 
 // The optional clock (Settings › Clock), set to the minute.
@@ -728,7 +813,7 @@ let clockTimer;
 function updateClock() {
   clearTimeout(clockTimer);
   const style = settings.clock;
-  $("clock").hidden = style !== "time" && style !== "timeAndDate";
+  $("clock").hidden = (style !== "time" && style !== "timeAndDate") || sleeping;
   if ($("clock").hidden) return;
   const now = new Date();
   $("clock-time").textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -770,7 +855,7 @@ function topicsChanged() {
     forward = [];
     upcoming = null;
     const item = feed.next();
-    if (item && !busy) show(item);
+    if (item && !busy && !sleeping) show(item);
   }, 600);
 }
 
@@ -827,13 +912,30 @@ function closeSettings() {
 let lastTouch = 0;
 const fromTouch = () => Date.now() - lastTouch < 800;
 
-addEventListener("mousemove", () => { if (!fromTouch()) activateControls(); });
+// After a click hides the controls, a small nudge of the mouse doesn't bring
+// them straight back; a real move (or another click) does.
+let quiet = null; // { until, x, y }
+addEventListener("mousemove", (e) => {
+  if (fromTouch()) return;
+  if (quiet) {
+    if (Date.now() < quiet.until && Math.hypot(e.clientX - quiet.x, e.clientY - quiet.y) < 30) return;
+    quiet = null;
+  }
+  activateControls();
+});
 addEventListener("keydown", (e) => {
   if (!$("coach").hidden) { if (e.key === "Escape" || e.key === "Enter") closeCoach(); return; }
   if (settingsOpen()) {
     if (e.key === "Escape") closeSettings();
     return;
   }
+  if (sleeping) {
+    // Asleep: Space shows photos until the morning; other keys show when it wakes.
+    if (e.key === " ") { e.preventDefault(); wakeUntilMorning(); }
+    else activateControls();
+    return;
+  }
+  if (e.key === "Escape" && !$("dislike-menu").hidden) { toggleDislikeMenu(false); return; }
   if (e.key === " " || e.key === "k" || e.key === "K") { e.preventDefault(); paused ? play() : pause(); }
   else if (e.key === "ArrowRight") { advance(); activateControls(); }
   else if (e.key === "ArrowLeft") { goBack(); activateControls(); }
@@ -841,7 +943,28 @@ addEventListener("keydown", (e) => {
   else if (e.key === "l" || e.key === "L") { toggleFavorite(); }
   else if (e.key !== "Escape") activateControls();
 });
-stage.addEventListener("click", () => { if (!fromTouch()) activateControls(); });
+// A click on the photo hides the controls (a little faster than on their
+// own), or shows them when hidden. It waits a moment, in case it's the first
+// half of a double-click (which adds to Favorites).
+let clickTimer = null;
+stage.addEventListener("click", (e) => {
+  if (fromTouch()) return;
+  clearTimeout(clickTimer);
+  if (e.detail > 1) return;
+  clickTimer = setTimeout(() => {
+    if (!$("dislike-menu").hidden) { toggleDislikeMenu(false); return; }
+    if (document.body.classList.contains("controls") && !paused && !sleeping) {
+      document.body.classList.add("quick-fade");
+      hideControls(true);
+      clearTimeout(creditTimer);
+      document.body.classList.remove("credit-on", "hint");
+      setTimeout(() => document.body.classList.remove("quick-fade"), 600);
+      quiet = { until: Date.now() + 1200, x: e.clientX, y: e.clientY };
+    } else {
+      activateControls();
+    }
+  }, 260);
+});
 
 // --- Touch: swipe, tap, double-tap, press and hold --------------------------
 //   Swipe left / right   next / previous photo (the photo follows the finger)
@@ -1033,6 +1156,18 @@ function closeCoach() {
   activateControls();
 }
 $("coach-ok").onclick = closeCoach;
+$("prev").onclick = () => { goBack(); activateControls(); };
+$("next").onclick = () => { advance(); activateControls(); };
+$("dislike").onclick = () => toggleDislikeMenu();
+$("hide-photo").onclick = () => hideCurrent(false);
+$("hide-person").onclick = () => hideCurrent(true);
+$("sleep-wake").onclick = wakeUntilMorning;
+$("weather").onclick = () => {
+  settings.fahrenheit = !fahrenheit();
+  saveSettings();
+  renderWeather();
+  buildWeatherSettings();
+};
 document.addEventListener("fullscreenchange", updateHint);
 document.addEventListener("webkitfullscreenchange", updateHint);
 $("fullscreen").onclick = fullscreenButton;
@@ -1045,9 +1180,387 @@ $("fav-file").onchange = (e) => { const f = e.target.files?.[0]; if (f) importFa
 $("done").onclick = closeSettings;
 $("settings").addEventListener("click", (e) => { if (e.target.id === "settings") closeSettings(); });
 
+// --- Not for me (👎): hide a photo or a photographer, for good -------------
+// Kept in this browser: only the photo's ID or the photographer's username
+// (with a name, to show in Settings).
+
+const UNWANTED = STORE + "-hidden";
+let unwanted = { photos: [], people: [] };
+try { unwanted = { photos: [], people: [], ...JSON.parse(localStorage.getItem(UNWANTED) || "{}") }; } catch { /* keep empty */ }
+function saveUnwanted() {
+  try { localStorage.setItem(UNWANTED, JSON.stringify(unwanted)); } catch { /* storage full */ }
+}
+function isUnwanted(photo) {
+  return unwanted.photos.some((p) => p.id === photo.id) || (!!photo.username && unwanted.people.some((p) => p.username === photo.username));
+}
+
+function toggleDislikeMenu(open = $("dislike-menu").hidden) {
+  if (open && !current) return;
+  $("dislike-menu").hidden = !open;
+  $("dislike").setAttribute("aria-expanded", open);
+  if (open) {
+    $("hide-person").textContent = `Hide all by ${current.photo.name}`;
+    $("hide-person").hidden = !current.photo.username;
+    activateControls();
+  }
+}
+function hideCurrent(person) {
+  if (!current) return;
+  const p = current.photo;
+  if (person) {
+    if (!unwanted.people.some((x) => x.username === p.username)) unwanted.people.push({ username: p.username, name: p.name });
+  } else if (!unwanted.photos.some((x) => x.id === p.id)) {
+    unwanted.photos.push({ id: p.id, title: p.title });
+  }
+  saveUnwanted();
+  toggleDislikeMenu(false);
+  // Hidden favorites leave Favorites too.
+  const before = favorites.length;
+  favorites = favorites.filter((f) => !isUnwanted(f));
+  if (favorites.length !== before) {
+    saveFavorites();
+    catalogue.photos.favorites = favorites;
+    updateFavoritesLabel();
+  }
+  // Out of everything already lined up, and on to the next photo.
+  history = history.filter((h) => !isUnwanted(h.photo));
+  forward = forward.filter((h) => !isUnwanted(h.photo));
+  if (upcoming && isUnwanted(upcoming.item.photo)) upcoming = null;
+  feed.decks = {};
+  note(person ? `Hidden: all photos by ${escapeHTML(p.name)}` : "Hidden: you won't see this photo again");
+  updateUnwantedSummary();
+  advance();
+}
+function updateUnwantedSummary() {
+  const n = unwanted.photos.length, m = unwanted.people.length;
+  const parts = [];
+  if (n) parts.push(`${n} ${n === 1 ? "photo" : "photos"}`);
+  if (m) parts.push(`${m} ${m === 1 ? "photographer" : "photographers"}`);
+  const el = $("hidden-summary");
+  el.textContent = parts.length ? parts.join(" and ") : "Nothing hidden. Use 👎 on a photo you'd rather not see.";
+  el.title = [...unwanted.people.map((p) => `All by ${p.name}`), ...unwanted.photos.map((p) => p.title)].join("\n");
+  $("unhide").hidden = !parts.length;
+}
+function unhideAll() {
+  unwanted = { photos: [], people: [] };
+  saveUnwanted();
+  feed.decks = {};
+  updateUnwantedSummary();
+}
+function escapeHTML(t) { return String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`); }
+
+// --- ‹ and › at the edges of the screen ----------------------------------
+
+function updateEdges() { $("prev").disabled = !history.length; }
+
+// --- Where in the world: a small map and the local time there -------------
+// The map is made of OpenStreetMap tiles around the photo's position; the
+// time zone comes with the photo list (looked up by the builder).
+
+const MAP_ZOOM = 5, TILE = 128; // 256-pixel tiles shown at half size: sharp on Retina
+function renderWorld(photo) {
+  const loc = photo.location;
+  const world = $("world");
+  const hasMap = loc?.lat != null;
+  world.hidden = !hasMap && !loc?.tz;
+  $("world-map").hidden = !hasMap;
+  if (hasMap) {
+    const box = $("world-map");
+    box.href = $("place").href;
+    const w = box.clientWidth || 112, h = box.clientHeight || 72;
+    const n = 2 ** MAP_ZOOM;
+    const x = ((loc.lng + 180) / 360) * n;
+    const lat = Math.max(-85, Math.min(85, loc.lat)) * Math.PI / 180;
+    const y = ((1 - Math.log(Math.tan(lat) + 1 / Math.cos(lat)) / Math.PI) / 2) * n;
+    const left = x * TILE - w / 2, top = y * TILE - h / 2;
+    const tiles = box.querySelector(".tiles");
+    tiles.replaceChildren();
+    for (let tx = Math.floor(left / TILE); tx <= Math.floor((left + w) / TILE); tx++) {
+      for (let ty = Math.floor(top / TILE); ty <= Math.floor((top + h) / TILE); ty++) {
+        if (ty < 0 || ty >= n) continue;
+        const img = new Image();
+        img.alt = "";
+        img.src = `https://tile.openstreetmap.org/${MAP_ZOOM}/${((tx % n) + n) % n}/${ty}.png`;
+        img.style.left = `${tx * TILE - left}px`;
+        img.style.top = `${ty * TILE - top}px`;
+        tiles.append(img);
+      }
+    }
+  }
+  updateWorldTime();
+}
+function updateWorldTime() {
+  const tz = current?.photo.location?.tz;
+  const t = $("world-time");
+  t.textContent = "";
+  if (!tz) return;
+  try {
+    const now = new Date();
+    const there = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZone: tz });
+    const wall = (zone) => new Date(now.toLocaleString("en-US", { timeZone: zone }));
+    const diff = Math.round((wall(tz) - wall(undefined)) / 900000) * 15; // minutes, to the quarter hour
+    const abs = Math.abs(diff), hours = Math.floor(abs / 60), mins = abs % 60;
+    const amount = hours === 0 ? `${mins} minutes`
+      : `${hours}${mins === 30 ? "½" : ""} ${hours === 1 && mins !== 30 ? "hour" : "hours"}${mins && mins !== 30 ? ` ${mins} minutes` : ""}`;
+    t.textContent = `${there} there · ${diff === 0 ? "same time as here" : `${amount} ${diff > 0 ? "ahead" : "behind"}`}`;
+  } catch { /* an unknown time zone */ }
+}
+setInterval(updateWorldTime, 30000);
+
+// --- Zen mode: calming photos, a slower pace and calming sound -------------
+// The research behind the choices: docs/zen-mode-research.md in the Mac app.
+
+const ZEN_SOUNDS = [["ocean", "Ocean waves"], ["rain", "Gentle rain"], ["tones", "Soft tones"], ["off", "No sound"]];
+/** False for a photo that isn't calming: very dark, or a loud red or magenta
+ *  (judged by the average colour Unsplash sends with every photo). */
+function zenSuits(hex) {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || "");
+  if (!m) return true;
+  const [r, g, b] = m.slice(1).map((x) => parseInt(x, 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  const s = max ? d / max : 0;
+  if (max < 0.12) return false;
+  let hue = 0;
+  if (d) hue = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  hue *= 60;
+  return !(s > 0.5 && max > 0.3 && (hue < 25 || hue > 290));
+}
+
+// The sound is made in the browser as it plays (zen-sound.js). Browsers only
+// start sound after a click, tap or key, so it may wait for one.
+let audio = null, audioReady = null, audioStop = null, audioWaiting = false;
+function zenSoundWanted() { return settings.zen && settings.zenSound !== "off" && !sleeping; }
+/** The sound engine, set up once (null where the browser can't). */
+function ensureAudio() {
+  audioReady ??= (async () => {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC || !("audioWorklet" in AC.prototype)) return null;
+    const ctx = new AC();
+    await ctx.audioWorklet.addModule("zen-sound.js");
+    const node = new AudioWorkletNode(ctx, "zen-sound", { numberOfInputs: 0, outputChannelCount: [2] });
+    node.connect(ctx.destination);
+    audio = { ctx, node };
+    return audio;
+  })().catch(() => null); // no sound here; the photos carry on
+  return audioReady;
+}
+async function updateZenSound() {
+  if (!zenSoundWanted()) {
+    audioWaiting = false;
+    if (audio && !audioStop) {
+      audio.node.port.postMessage({ volume: 0 });
+      audioStop = setTimeout(() => { if (!zenSoundWanted()) audio.ctx.suspend(); audioStop = null; }, 2000);
+    }
+    return;
+  }
+  clearTimeout(audioStop);
+  audioStop = null;
+  const a = await ensureAudio();
+  if (!a || !zenSoundWanted()) return;
+  a.node.port.postMessage({ sound: settings.zenSound, volume: settings.zenVolume });
+  if (a.ctx.state !== "running") await a.ctx.resume().catch(() => {});
+  audioWaiting = a.ctx.state !== "running";
+  if (audioWaiting && !settingsOpen()) note(touch ? "Zen mode · tap for sound" : "Zen mode · click or press a key for sound", 6);
+}
+// Any click, tap or key lets a waiting sound start.
+for (const type of ["pointerdown", "keydown", "touchend"]) {
+  addEventListener(type, () => {
+    if (audioWaiting && audio && zenSoundWanted()) audio.ctx.resume().then(() => { audioWaiting = audio.ctx.state !== "running"; });
+  }, true);
+}
+function zenChanged() {
+  document.body.classList.toggle("zen", settings.zen);
+  $("zen-sound-row").classList.toggle("off", !settings.zen);
+  $("zen-topics-note").hidden = !settings.zen;
+  $("seconds-label").textContent = settings.zen && settings.seconds < 30 ? "30 seconds · Zen" : durationTitle(settings.seconds);
+  updateZenSound();
+}
+
+// --- Weather in the corner (Open-Meteo: free, no key, no Unsplash requests) --
+
+const WEATHERS = [["off", "Off"], ["temp", "Temperature"], ["tempSky", "Temperature and sky"]];
+const WEATHER_STORE = STORE + "-weather";
+let weatherTimer = null;
+function fahrenheit() {
+  if (typeof settings.fahrenheit === "boolean") return settings.fahrenheit;
+  const region = (navigator.language || "").split("-")[1] || "";
+  return ["US", "LR", "MM", "BS", "BZ", "KY", "PW", "FM", "MH"].includes(region.toUpperCase());
+}
+function sky(code, day) {
+  const map = {
+    0: [day ? "☀️" : "🌙", "Clear"], 1: [day ? "🌤️" : "🌙", "Mostly clear"], 2: [day ? "⛅️" : "☁️", "Partly cloudy"],
+    3: ["☁️", "Cloudy"], 45: ["🌫️", "Fog"], 48: ["🌫️", "Fog"], 51: ["🌦️", "Drizzle"], 53: ["🌦️", "Drizzle"], 55: ["🌦️", "Drizzle"],
+    56: ["🌧️", "Freezing rain"], 57: ["🌧️", "Freezing rain"], 66: ["🌧️", "Freezing rain"], 67: ["🌧️", "Freezing rain"],
+    61: ["🌧️", "Rain"], 63: ["🌧️", "Rain"], 65: ["🌧️", "Heavy rain"], 71: ["🌨️", "Snow"], 73: ["🌨️", "Snow"], 75: ["🌨️", "Snow"], 77: ["🌨️", "Snow"],
+    80: ["🌦️", "Showers"], 81: ["🌦️", "Showers"], 82: ["🌧️", "Heavy showers"], 85: ["🌨️", "Snow showers"], 86: ["🌨️", "Snow showers"],
+    95: ["⛈️", "Thunderstorm"], 96: ["⛈️", "Thunderstorm, hail"], 99: ["⛈️", "Thunderstorm, hail"],
+  };
+  return map[code] || ["🌡️", ""];
+}
+function lastWeather() { try { return JSON.parse(localStorage.getItem(WEATHER_STORE) || "null"); } catch { return null; } }
+function renderWeather() {
+  const b = $("weather");
+  const place = settings.weatherPlace;
+  const w = lastWeather();
+  const show = settings.weather !== "off" && place && w && w.place === place.name && !sleeping;
+  b.hidden = !show;
+  if (!show) return;
+  const f = fahrenheit();
+  let n = Math.round(f ? w.celsius * 9 / 5 + 32 : w.celsius);
+  if (Object.is(n, -0)) n = 0;
+  const [icon, words] = sky(w.code, w.isDay);
+  b.textContent = `${icon} ${n}°${f ? "F" : "C"}${settings.weather === "tempSky" && words ? ` ${words}` : ""}`;
+  b.title = `Weather in ${place.name} · click for °${f ? "C" : "F"}`;
+}
+async function updateWeather(force = false) {
+  clearTimeout(weatherTimer);
+  weatherTimer = setTimeout(updateWeather, 5 * 60_000);
+  renderWeather();
+  const place = settings.weatherPlace;
+  if (settings.weather === "off" || !place || sleeping || document.hidden) return;
+  const w = lastWeather();
+  if (!force && w && w.place === place.name && Date.now() - w.fetched < 30 * 60_000) return;
+  try {
+    const q = new URLSearchParams({ latitude: place.lat.toFixed(4), longitude: place.lng.toFixed(4), current: "temperature_2m,weather_code,is_day" });
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`);
+    const c = (await r.json())?.current;
+    if (typeof c?.temperature_2m !== "number") return;
+    localStorage.setItem(WEATHER_STORE, JSON.stringify({ celsius: c.temperature_2m, code: c.weather_code, isDay: c.is_day !== 0, fetched: Date.now(), place: place.name }));
+    renderWeather();
+  } catch { /* offline: keep the last reading */ }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) updateWeather(); });
+
+/** Finds a place with Open-Meteo's free geocoding: "Portland", or "Portland,
+ *  Maine" (the part after a comma picks among places of the same name). */
+async function findPlace(text) {
+  const parts = text.split(",").map((s) => s.trim()).filter(Boolean);
+  if (!parts.length) return null;
+  const hint = parts.slice(1).join(" ").toLowerCase();
+  const q = new URLSearchParams({ name: parts[0], count: "10", language: "en", format: "json" });
+  const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${q}`);
+  const results = (await r.json())?.results || [];
+  const words = (x) => ["admin1", "admin2", "country", "country_code"].map((k) => x[k] || "").join(" ").toLowerCase();
+  const pick = !hint ? results[0] : results.find((x) => hint.split(/\s+/).every((h) => words(x).includes(h)));
+  if (!pick) return null;
+  const label = [pick.name];
+  if (pick.admin1 && pick.admin1 !== pick.name) label.push(pick.admin1);
+  if (pick.country) label.push(pick.country);
+  return { name: label.join(", "), lat: pick.latitude, lng: pick.longitude };
+}
+async function setWeatherPlace(text) {
+  const notePlace = (t) => { $("weather-note").textContent = t; };
+  if (!text.trim()) return notePlace("Type a town or city first.");
+  notePlace("Looking it up…");
+  try {
+    const place = await findPlace(text);
+    if (!place) return notePlace(`Couldn't find “${text.trim()}”. Try adding the state or country after a comma.`);
+    settings.weatherPlace = place;
+    if (settings.weather === "off") settings.weather = "tempSky";
+    saveSettings();
+    buildWeatherSettings();
+    notePlace(`Showing the weather for ${place.name}.`);
+    updateWeather(true);
+  } catch {
+    notePlace("Couldn't reach the weather service. Check the connection and try again.");
+  }
+}
+function buildWeatherSettings() {
+  segmented($("weather-style"), WEATHERS, "weather", () => updateWeather());
+  const unit = $("weather-unit");
+  unit.replaceChildren();
+  for (const [f, t] of [[true, "°F"], [false, "°C"]]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = t;
+    b.setAttribute("aria-pressed", fahrenheit() === f);
+    b.onclick = () => { settings.fahrenheit = f; saveSettings(); buildWeatherSettings(); renderWeather(); };
+    unit.append(b);
+  }
+  if (settings.weatherPlace && document.activeElement !== $("weather-place")) $("weather-place").value = settings.weatherPlace.name;
+  if (!$("weather-note").textContent) {
+    $("weather-note").textContent = settings.weatherPlace ? `For ${settings.weatherPlace.name}.` : "Only the place you type is sent, to Open-Meteo, to find it on the map.";
+  }
+}
+
+// --- Sleep overnight: a black screen between the chosen times -------------
+// No photos load while asleep. Space (or "Show photos anyway") shows photos
+// until the morning; in the morning a fresh photo fades in by itself.
+
+let sleeping = false, sleepOverride = false;
+function minutesOf(hhmm) { const [h, m] = (hhmm || "0:0").split(":").map(Number); return h * 60 + (m || 0); }
+function sleepHours(at = new Date()) {
+  if (!settings.sleep) return false;
+  const now = at.getHours() * 60 + at.getMinutes(), from = minutesOf(settings.sleepFrom), to = minutesOf(settings.sleepTo);
+  if (from === to) return false;
+  return from > to ? now >= from || now < to : now >= from && now < to;
+}
+function wakeTimeText() {
+  const [h, m] = settings.sleepTo.split(":").map(Number);
+  const d = new Date();
+  d.setHours(h, m, 0, 0);
+  return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+function checkSleep() {
+  const hours = sleepHours();
+  if (!hours) sleepOverride = false; // the morning: the override has done its job
+  const should = hours && !sleepOverride;
+  if (should === sleeping) return;
+  sleeping = should;
+  document.body.classList.toggle("sleeping", sleeping);
+  $("sleep").hidden = !sleeping;
+  $("sleep-text").textContent = `Sleeping until ${wakeTimeText()}.`;
+  if (sleeping) {
+    clearTimeout(timer);
+    upcoming = null;
+    if (paused) play();
+    toggleDislikeMenu(false);
+  } else if (!current) {
+    if (!settingsOpen()) start();
+  } else {
+    // Awake: a fresh photo fades in.
+    advance();
+  }
+  updateZenSound();
+  renderWeather();
+  updateClock();
+}
+function wakeUntilMorning() {
+  sleepOverride = true;
+  checkSleep();
+}
+setInterval(checkSleep, 30000);
+
+// --- Taking categories off the list (Settings › Edit list) ----------------
+
+let editingTopics = false;
+function setEditingTopics(on) {
+  editingTopics = on;
+  $("topics").classList.toggle("editing", on);
+  $("edit-bar").hidden = !on;
+  $("edit-topics").textContent = on ? "Done editing" : "Edit list";
+  updateRestoreButton();
+}
+function removeTopic(slug) {
+  settings.removed = [...new Set([...(settings.removed || []), slug])];
+  const wasOn = settings.topics.includes(slug);
+  settings.topics = settings.topics.filter((s) => s !== slug);
+  saveSettings();
+  buildTopics();
+  if (wasOn) topicsChanged();
+}
+function updateRestoreButton() {
+  const n = (settings.removed || []).length;
+  const b = $("restore-topics");
+  b.hidden = !n;
+  b.textContent = `Bring back ${n} removed`;
+}
+
 // --- Start ------------------------------------------------------------------
 
 function start() {
+  checkSleep();
+  if (sleeping) return; // the first photo comes in the morning
   const item = feed.next();
   if (!item) { status("No photos yet. Please try again in a little while."); return; }
   status("Loading photos…");
@@ -1065,6 +1578,9 @@ updateClock();
 setPlayButton();
 updateHint();
 buildSettings();
+checkSleep();
+zenChanged();
+updateWeather();
 if (firstVisit) {
   // First visit: choose categories first.
   $("welcome").hidden = false;

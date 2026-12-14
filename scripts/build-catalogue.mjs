@@ -7,6 +7,7 @@
 //   UNSPLASH_ACCESS_KEY  the key (from the environment, or .env locally)
 //   PREVIOUS_URL         the live catalogue to merge with (optional)
 //   CATEGORIES           comma-separated slugs, to fetch only some (testing)
+//   (Time zones for the "local time there" line come from Open-Meteo: free, no key.)
 //
 // Requires Node 18 or later (built-in fetch). No dependencies.
 
@@ -58,14 +59,69 @@ export const MOMENTS = [
   { slug: "moment-autumn", title: "Autumn", query: "autumn leaves forest" },
   { slug: "moment-winter", title: "Winter", query: "winter snow landscape" },
 ].map((m) => ({ ...m, hidden: true }));
-const MOMENTS_PER_RUN = 2;
 
-/** The moments to refresh this run: empty ones first, then two in turn. */
-function momentsThisRun(previous) {
-  const empty = MOMENTS.filter((m) => !previous.photos?.[m.slug]?.length);
+// Zen mode's calming photos: water, greenery and wide views, the same six
+// searches as the Mac app's Zen mode. Hidden too, and refreshed in turn.
+export const ZEN = [
+  { slug: "zen-calm-lake", title: "Calm lake", query: "calm lake" },
+  { slug: "zen-misty-forest", title: "Misty forest", query: "misty forest" },
+  { slug: "zen-ocean-shore", title: "Ocean shore", query: "ocean shore" },
+  { slug: "zen-waterfall", title: "Waterfall", query: "waterfall" },
+  { slug: "zen-green-meadow", title: "Green meadow", query: "green meadow" },
+  { slug: "zen-mountain-valley", title: "Mountain valley", query: "mountain valley" },
+].map((m) => ({ ...m, hidden: true }));
+const PER_RUN = 2; // of each hidden list, refreshed per run
+
+/** Which of a hidden list to refresh this run: empty ones first (up to 4),
+ *  otherwise two in turn. */
+function inTurn(list, previous) {
+  const empty = list.filter((m) => !previous.photos?.[m.slug]?.length);
   const run = Math.floor(Date.now() / (3 * 3600 * 1000));
-  const turn = [0, 1].map((i) => MOMENTS[(run * MOMENTS_PER_RUN + i) % MOMENTS.length]);
-  return [...new Set([...empty, ...turn])].slice(0, Math.max(MOMENTS_PER_RUN, Math.min(empty.length, 4)));
+  const turn = [0, 1].map((i) => list[(run * PER_RUN + i) % list.length]);
+  return [...new Set([...empty, ...turn])].slice(0, Math.max(PER_RUN, Math.min(empty.length, 4)));
+}
+
+// The time zone of each photo's map position, for the "local time there"
+// line. Open-Meteo is free, needs no key and takes many places per request;
+// it has nothing to do with the Unsplash limit. Only photos without one yet,
+// and at most 500 places a run (Open-Meteo allows 600 a minute), so the
+// first runs fill in the older photos bit by bit.
+const TIME_ZONES_PER_RUN = 500;
+async function addTimeZones(photos) {
+  const need = [];
+  const seen = new Set();
+  for (const list of Object.values(photos)) {
+    for (const p of list) {
+      const l = p.location;
+      if (l?.lat != null && !l.tz && !seen.has(p.id)) { seen.add(p.id); need.push(l); }
+    }
+  }
+  let found = 0;
+  need.splice(TIME_ZONES_PER_RUN);
+  for (let i = 0; i < need.length; i += 100) {
+    const batch = need.slice(i, i + 100);
+    const q = new URLSearchParams({
+      latitude: batch.map((l) => l.lat.toFixed(4)).join(","),
+      longitude: batch.map((l) => l.lng.toFixed(4)).join(","),
+      timezone: "auto", current: "is_day",
+    });
+    try {
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`);
+      if (!r.ok) { console.log(`time zones: HTTP ${r.status}`); break; }
+      const j = await r.json();
+      (Array.isArray(j) ? j : [j]).forEach((res, k) => {
+        if (res?.timezone && res.timezone !== "GMT") { batch[k].tz = res.timezone; found++; }
+      });
+    } catch (e) {
+      console.log(`time zones: ${e.message}`);
+      break;
+    }
+  }
+  // The same photo can sit in two categories: share what was found.
+  const byId = new Map();
+  for (const list of Object.values(photos)) for (const p of list) if (p.location?.tz) byId.set(p.id, p.location.tz);
+  for (const list of Object.values(photos)) for (const p of list) if (p.location?.lat != null && !p.location.tz && byId.has(p.id)) p.location.tz = byId.get(p.id);
+  console.log(`time zones: ${found} found for ${need.length} places`);
 }
 
 function key() {
@@ -127,8 +183,9 @@ async function main() {
     previous = JSON.parse(readFileSync(out, "utf8"));
   }
 
-  const ALL = [...CATEGORIES, ...MOMENTS];
-  const wanted = only ? ALL.filter((c) => only.includes(c.slug)) : [...CATEGORIES, ...momentsThisRun(previous)];
+  const ALL = [...CATEGORIES, ...MOMENTS, ...ZEN];
+  const wanted = only ? ALL.filter((c) => only.includes(c.slug))
+    : [...CATEGORIES, ...inTurn(MOMENTS, previous), ...inTurn(ZEN, previous)];
   const photos = {};
   for (const c of ALL) photos[c.slug] = previous.photos?.[c.slug] ?? [];
 
@@ -159,6 +216,8 @@ async function main() {
       console.log(`skip ${c.slug}: ${e.message}`);
     }
   }
+
+  await addTimeZones(photos);
 
   const categories = ALL.filter((c) => photos[c.slug].length > 0).map(({ slug, title, user, query, hidden }) =>
     ({ slug, title, ...(user && { user }), ...(query && { query }), ...(hidden && { hidden }) }));

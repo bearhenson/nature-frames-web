@@ -146,6 +146,20 @@ async function importFavorites(file) {
   const added = [];
   for (const p of list) {
     const raw = str(p?.raw), page = str(p?.page), profile = str(p?.profile), id = str(p?.id);
+    if (p?.source === "nasa") {
+      // NASA's own images: only NASA's servers.
+      const ok = [raw, page, profile].every(isNASALink) && id?.startsWith("nasa-") && !have.has(id);
+      if (!ok) continue;
+      added.push({
+        id, title: str(p.title) || "Untitled", color: "#000", w: Number(p.w) || 3, h: Number(p.h) || 2, raw,
+        ...(isNASALink(str(p.full)) && { full: p.full }), ...(isNASALink(str(p.fallback)) && { fallback: p.fallback }),
+        page, name: str(p.name) || "NASA", username: str(p.username) || "nasa", profile, location: null,
+        source: "nasa", kind: str(p.kind) || undefined, via: str(p.via) || "NASA", ...(p.fit === true && { fit: true }),
+        from: str(p.category) || undefined,
+      });
+      have.add(id);
+      continue;
+    }
     // Only Unsplash photos, linking to Unsplash.
     if (!id || have.has(id) || !raw?.startsWith("https://images.unsplash.com/")
         || !page?.startsWith("https://unsplash.com/") || !profile?.startsWith("https://unsplash.com/")) continue;
@@ -245,16 +259,26 @@ const feed = {
 // first photo uses a smaller one so the slideshow starts fast.
 const WIDTHS = [1080, 1600, 2000, 2400, 3000];
 function imageURL(p, quick = false) {
+  if (p.source === "nasa") return p.raw; // NASA's servers don't resize
   const fill = Math.max(innerWidth, innerHeight * (p.w / p.h)) * Math.min(devicePixelRatio || 1, 2);
   const w = quick ? Math.min(1600, WIDTHS.find((s) => s >= fill) ?? 1600) : WIDTHS.find((s) => s >= fill) ?? 3000;
   // auto=format sends AVIF or WebP to browsers that take them: much smaller.
   return `${p.raw}${p.raw.includes("?") ? "&" : "?"}w=${w}&q=75&auto=format&fit=max`;
 }
-function withUTM(url) { return url + (url.includes("?") ? "&" : "?") + UTM; }
+/** Unsplash links get the referral tags; others (NASA's) are left as they are. */
+function withUTM(url) {
+  if (!/^https:\/\/([a-z0-9-]+\.)*unsplash\.com\//.test(url)) return url;
+  return url + (url.includes("?") ? "&" : "?") + UTM;
+}
+function isNASALink(s) {
+  try { const u = new URL(s); return u.protocol === "https:" && /(^|\.)nasa\.gov$/.test(u.hostname); } catch { return false; }
+}
+const NASA_MORE = "https://images.nasa.gov/";
 function categoryTitle(slug) { return catalogue.categories.find((c) => c.slug === slug)?.title; }
 function isHidden(slug) { return !!catalogue.categories.find((c) => c.slug === slug)?.hidden; }
 /** Where a category's "More … photos" link goes on Unsplash. */
 function categoryURL(cat) {
+  if (cat.nasa) return NASA_MORE;
   if (cat.user) return `https://unsplash.com/@${cat.user}`;
   if (cat.query) return `https://unsplash.com/s/photos/${encodeURIComponent(cat.query.split(/\s+/).join("-"))}`;
   return `https://unsplash.com/t/${cat.slug}`;
@@ -293,7 +317,16 @@ async function preload(item, quick = false) {
   img.decoding = "async";
   // Going back or forward reuses the exact image already downloaded.
   img.src = item.src || imageURL(item.photo, quick);
-  await img.decode();
+  try {
+    await img.decode();
+  } catch (e) {
+    // NASA: the smaller copy when the main one isn't there.
+    if (item.src || !item.photo.fallback) throw e;
+    img.src = item.photo.fallback;
+    await img.decode();
+  }
+  // Some NASA library images are too small to fill a screen: skipped.
+  if (item.photo.source === "nasa" && Math.max(img.naturalWidth, img.naturalHeight) < 1000) throw new Error("too small");
   return img;
 }
 
@@ -361,6 +394,9 @@ async function show(item, { backward = false, ready = null, quick = false, swipe
   const el = document.createElement("div");
   el.className = "slide";
   el.style.background = item.photo.color;
+  // NASA's whole-Earth squares (and other square or portrait images) show
+  // whole, on black, rather than cropped to fill the screen.
+  if (item.photo.source === "nasa" && (item.photo.fit || img.naturalWidth / img.naturalHeight < 1.25)) el.classList.add("fit");
   el.appendChild(img);
   stage.appendChild(el);
   if (swipe?.cover) swipe.cover.remove();
@@ -492,8 +528,13 @@ function renderCredit() {
   updateHeart();
   $("title").textContent = photo.title;
   const byline = $("byline");
-  byline.textContent = "Photo by ";
-  byline.append(link(photo.name, withUTM(photo.profile)), " on ", link("Unsplash", withUTM("https://unsplash.com/")));
+  if (photo.source === "nasa") {
+    byline.textContent = `Image: ${photo.name} · `;
+    byline.append(link(photo.via || "NASA", photo.profile));
+  } else {
+    byline.textContent = "Photo by ";
+    byline.append(link(photo.name, withUTM(photo.profile)), " on ", link("Unsplash", withUTM("https://unsplash.com/")));
+  }
 
   const place = $("place");
   if (photo.location) {
@@ -509,12 +550,18 @@ function renderCredit() {
 
   const links = $("links");
   links.replaceChildren();
-  const pills = [
+  const nasa = photo.source === "nasa";
+  const pills = nasa ? [
+    ["This image at NASA", photo.page],
+    [`More from ${photo.via || "NASA"}`, photo.profile],
+  ] : [
     [`More by ${photo.name}`, withUTM(photo.profile)],
     ["This photo & related images", withUTM(photo.page)],
   ];
   const cat = catalogue.categories.find((c) => c.slug === home);
-  if (cat && home !== "recent" && home !== "favorites") {
+  if (nasa) {
+    if (photo.profile !== NASA_MORE) pills.push(["More NASA images", NASA_MORE]);
+  } else if (cat && home !== "recent" && home !== "favorites") {
     pills.push([cat.user ? `More ${cat.title} photos` : `More ${cat.title.toLowerCase()} photos`,
       withUTM(categoryURL(cat))]);
   }
@@ -632,7 +679,10 @@ function toggleFullscreen() {
 function download() {
   if (!current) return;
   const p = current.photo;
-  const a = link("", `https://unsplash.com/photos/${p.id}/download?force=true&${UTM}`);
+  const nasa = p.source === "nasa";
+  // NASA's full-size file opens from NASA (a browser won't force-download
+  // another site's image); Unsplash's link credits the photographer.
+  const a = link("", nasa ? (p.full || p.raw) : `https://unsplash.com/photos/${p.id}/download?force=true&${UTM}`);
   a.target = "_self";
   a.download = "";
   document.body.append(a);
@@ -640,7 +690,7 @@ function download() {
   a.remove();
   const md = creditsNote(p, current.slug);
   const blob = URL.createObjectURL(new Blob([md], { type: "text/markdown" }));
-  note(`Downloading from Unsplash · <a href="${blob}" download="${fileBase(p)}.md">Save the credits note</a>`, 8);
+  note(`${nasa ? "Opening the full-size image from NASA" : "Downloading from Unsplash"} · <a href="${blob}" download="${fileBase(p)}.md">Save the credits note</a>`, 8);
 }
 
 function fileBase(p) {
@@ -651,6 +701,19 @@ function fileBase(p) {
 
 function creditsNote(p, slug) {
   const esc = (s) => s.replace(/[[\]]/g, "\\$&");
+  if (p.source === "nasa") {
+    // NASA's images are generally free to use with credit; an Astronomy
+    // Picture of the Day with a named owner belongs to them.
+    const owned = p.kind === "apod" && p.name !== "NASA";
+    return [
+      `# ${esc(p.title)}`, "",
+      `Image: ${esc(p.name)} · [${esc(p.via || "NASA")}](${p.profile})`, "",
+      `- **This image at NASA:** [${esc(p.title)}](${p.page})`,
+      owned ? `- **Rights:** © ${esc(p.name)}. Ask them before using it beyond personal viewing.`
+        : "- **Rights:** NASA images are generally free to use with credit; see [NASA's media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/).",
+      "", `_Saved from Nature Frames · Web on ${new Date().toLocaleDateString(undefined, { dateStyle: "long" })}._`, "",
+    ].join("\n");
+  }
   slug = homeSlug(p, slug);
   const cat = catalogue.categories.find((c) => c.slug === slug);
   const lines = [

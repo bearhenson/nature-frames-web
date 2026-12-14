@@ -1,8 +1,10 @@
 # Refreshes the photo list from Unsplash and publishes the site on GitHub Pages.
 # Runs every 3 hours, on every push to main, and on demand (Actions tab ->
-# "Refresh photos and publish" -> Run workflow). Each run uses about 25 of the
-# 50 Unsplash API requests allowed per hour (21 categories, plus 2 for "Right now"
+# "Refresh photos and publish" -> Run workflow). Each run uses about 24 of the
+# 50 Unsplash API requests allowed per hour (20 Unsplash categories, plus 2 for "Right now"
 # and 2 for Zen mode). Time zones for the map card come from Open-Meteo (free).
+# The NASA category comes from NASA instead: 3 requests a run, one with the
+# NASA_API_KEY secret (the Astronomy Picture of the Day).
 name: Refresh photos and publish
 
 on:
@@ -32,6 +34,7 @@ jobs:
       - name: Build the photo list
         env:
           UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
+          NASA_API_KEY: ${{ secrets.NASA_API_KEY }}
           PREVIOUS_URL: https://bearhenson.github.io/nature-frames-web/data/catalogue.json
         run: node scripts/build-catalogue.mjs
       - uses: actions/configure-pages@v5

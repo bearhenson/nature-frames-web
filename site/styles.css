@@ -25,6 +25,8 @@ svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1
 #stage { position: fixed; inset: 0; overflow: hidden; transition: filter 0.6s var(--ease); }
 .slide { position: absolute; inset: 0; overflow: hidden; will-change: transform, opacity; }
 .slide img { width: 100%; height: 100%; object-fit: cover; display: block; will-change: transform; }
+.slide.fit { background: #000 !important; }
+.slide.fit img { object-fit: contain; padding: 4vh 0; box-sizing: border-box; }
 
 /* --- Credit (bottom left) ---------------------------------------------- */
 #shade {

@@ -21,7 +21,8 @@ Everything the Mac app does that makes sense on a web page. See "Parity" below f
 - [x] "Right now": photos for the time of day and the season
 - [x] Export and import Favorites, to move them to and from the Mac app
 - [x] Zen mode: calming photos (six searches), a slower pace with a 4-second cross-fade and gentler drift, and calming sound made in the browser (ocean waves, gentle rain, soft tones) with a volume slider
-- [x] Weather in the corner from Open-Meteo (free, no key), with °F / °C in Settings or by clicking the temperature
+- [x] Weather in the corner from Open-Meteo (free, no key), with °F / °C in Settings
+- [x] Click or tap the weather for the full forecast on AccuWeather (the web's version of the Mac app opening Weather)
 - [x] Sleep overnight: a black screen and no photos loaded between chosen times; Space or "Show photos anyway" until the morning
 - [x] Not for me (👎): hide a photo or a photographer for good, with "Show them again" in Settings
 - [x] Edit list: take unused categories off the list, and bring them back
@@ -96,7 +97,7 @@ The same list is kept in both repos' `ROADMAP.md`. Free, openly licensed collect
 ## ↔️ Parity: Mac app and website
 The same section is kept in both repos' `ROADMAP.md` (`bearhenson/nature-frames` and `bearhenson/nature-frames-web`). Update both when a gap closes.
 
-**Shared already:** the same 21 categories (Unsplash's featured topics plus a few extras and NASA), mixed in a shuffled turn; the same transitions, filters and time-on-photo steps; credit with photographer, photo, category and Google Maps links; where in the world (a small map and the local time there); ← → and ‹ › through the last 12 photos; Space or an on-screen button to pause; click the photo to fade the controls; ♥ Favorites (double-click, ♥ button or L; a Favorites category) with Export and Import between them; 👎 Not for me (hide a photo or a photographer) with Show them again; Edit list to take categories off; Zen mode (the same six calming searches, 30-second minimum, 4-second cross-fade, and the same generated ocean, rain and soft-tone sounds); weather from Open-Meteo with °F / °C by clicking; sleep overnight; a clock; download with a Markdown credits note; an offline fallback of the last 100 photos.
+**Shared already:** the same 21 categories (Unsplash's featured topics plus a few extras and NASA), mixed in a shuffled turn; the same transitions, filters and time-on-photo steps; credit with photographer, photo, category and Google Maps links; where in the world (a small map and the local time there); ← → and ‹ › through the last 12 photos; Space or an on-screen button to pause; click the photo to fade the controls; ♥ Favorites (double-click, ♥ button or L; a Favorites category) with Export and Import between them; 👎 Not for me (hide a photo or a photographer) with Show them again; Edit list to take categories off; Zen mode (the same six calming searches, 30-second minimum, 4-second cross-fade, and the same generated ocean, rain and soft-tone sounds); weather from Open-Meteo (the Mac opens the Weather app on a click, the web opens AccuWeather); sleep overnight; a clock; download with a Markdown credits note; an offline fallback of the last 100 photos.
 
 **Different on purpose:**
 - Mac only, because a web page can't: starts when the Mac is idle, "Play for" hand-over to the screen saver, the menu-bar button, one photo per display or one panorama across them, and smart drift toward the subject (Apple's Vision on the Mac). The Mac's map is Apple's satellite map; the web's is OpenStreetMap.

@@ -19,9 +19,9 @@
 <body>
   <main id="stage" aria-live="polite"></main>
   <div id="shade"></div>
-  <!-- Bottom-right corner: weather (click to switch °F / °C) above the clock -->
+  <!-- Bottom-right corner: weather (click or tap for the full forecast on AccuWeather) above the clock -->
   <div id="corner">
-    <button id="weather" type="button" hidden></button>
+    <a id="weather" target="_blank" rel="noopener" hidden></a>
     <div id="clock" hidden aria-hidden="true"><div id="clock-time"></div><div id="clock-date"></div></div>
   </div>
 
@@ -178,7 +178,7 @@
       <h3>Night mode <small>dims the photos and picks darker scenes, for a bedside or kitchen photo frame</small></h3>
       <select id="night"></select>
 
-      <h3>Weather <small>above the clock · click it to switch between °F and °C</small></h3>
+      <h3>Weather <small>above the clock · click or tap it for the full forecast</small></h3>
       <div class="segmented" id="weather-style"></div>
       <form class="weather-place" id="weather-form">
         <input type="text" id="weather-place" placeholder="Town or city, such as Portland, Maine" autocomplete="off" spellcheck="false">
@@ -196,7 +196,7 @@
       </div>
 
       <div class="footer">
-        <span class="about">Photos from <a href="https://unsplash.com/?utm_source=nature_frames&amp;utm_medium=referral" target="_blank" rel="noopener">Unsplash</a>. Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Settings are saved in this browser.</span>
+        <span class="about">Photos from <a href="https://unsplash.com/?utm_source=nature_frames&amp;utm_medium=referral" target="_blank" rel="noopener">Unsplash</a>. Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>; the full forecast opens on <a href="https://www.accuweather.com/" target="_blank" rel="noopener">AccuWeather</a>. Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Settings are saved in this browser.</span>
         <button id="done">Done</button>
       </div>
     </div>

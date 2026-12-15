@@ -1238,12 +1238,6 @@ $("dislike").onclick = () => toggleDislikeMenu();
 $("hide-photo").onclick = () => hideCurrent(false);
 $("hide-person").onclick = () => hideCurrent(true);
 $("sleep-wake").onclick = wakeUntilMorning;
-$("weather").onclick = () => {
-  settings.fahrenheit = !fahrenheit();
-  saveSettings();
-  renderWeather();
-  buildWeatherSettings();
-};
 document.addEventListener("fullscreenchange", updateHint);
 document.addEventListener("webkitfullscreenchange", updateHint);
 $("fullscreen").onclick = fullscreenButton;
@@ -1493,7 +1487,18 @@ function renderWeather() {
   if (Object.is(n, -0)) n = 0;
   const [icon, words] = sky(w.code, w.isDay);
   b.textContent = `${icon} ${n}°${f ? "F" : "C"}${settings.weather === "tempSky" && words ? ` ${words}` : ""}`;
-  b.title = `Weather in ${place.name} · click for °${f ? "C" : "F"}`;
+  b.href = forecastLink(place);
+  b.title = `Weather in ${place.name} · click for the full forecast on AccuWeather`;
+}
+/** The full forecast for the place, on AccuWeather (free, worldwide; the
+ *  most-visited weather site after weather.com, with fewer complaints about
+ *  ads). Its location search takes "latitude,longitude" and goes straight to
+ *  the nearest town's forecast page, so no key or lookup is needed. It opens
+ *  as an ordinary link in a new tab, which works the same on Android, iPhone,
+ *  iPad and computers, and from the Home Screen app too. */
+function forecastLink(place) {
+  const q = `${place.lat.toFixed(4)},${place.lng.toFixed(4)}`;
+  return `https://www.accuweather.com/en/search-locations?query=${q}`;
 }
 async function updateWeather(force = false) {
   clearTimeout(weatherTimer);

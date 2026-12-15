@@ -346,7 +346,7 @@ body:has(#fsinfo:not([hidden])) #playpause { opacity: 0; pointer-events: none; }
 }
 #corner #clock { position: static; }
 #weather {
-  pointer-events: auto; cursor: pointer; background: none; border: 0; padding: 2px 0;
+  pointer-events: auto; cursor: pointer; background: none; border: 0; padding: 2px 0; text-decoration: none; -webkit-tap-highlight-color: transparent;
   font-size: 17px; font-weight: 500; opacity: 0.9; text-shadow: inherit; font-variant-numeric: tabular-nums;
 }
 #weather:hover { opacity: 1; }

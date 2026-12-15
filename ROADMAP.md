@@ -48,7 +48,8 @@ The same list is kept in both repos' `ROADMAP.md`. Ranked roughly by how much jo
 - [ ] **Your travels this week** (Both): a gentle tally kept on the device ("this week you visited 23 countries and 4 oceans") with a map of the places seen. Nothing leaves the device.
 
 **Calm: the screen-saver feeling**
-- [x] **Nature sounds** (Both): done as Zen mode's sound (ocean waves, gentle rain, soft tones), generated as it plays rather than recorded loops. Forest birds and wind are still ideas.
+- [x] **Nature sounds** (Both): done as Zen mode's sound (ocean waves, gentle rain, soft tones), generated as it plays rather than recorded loops, plus birdsong over a breeze and lo-fi beats (also generated).
+- [x] **Your own music** (Mac): a Spotify playlist during the slideshow, another for Zen mode, with shuffle, played in the Spotify app on the Mac so free accounts work (no Spotify Web API).
 - [ ] **Time of day and seasons** (Both; Web done: nature-frames-web#5; Mac to do): sunrise photos in the morning, starry skies and the Moon at night, autumn leaves in October and snow in December. Built from search words the apps already use, so no extra requests.
 - [ ] **Night mode** (Both; Web done: nature-frames-web#4; Mac has "Sleep overnight" instead, to do): after a chosen hour, dim the photos and pick darker scenes, for a bedside photo frame or an iPad on the kitchen counter.
 - [ ] **Smart drift** (Mac; in progress: nature-frames#8): drift and zoom toward the subject (the bird, the peak) using Apple's on-device Vision, instead of a random point.

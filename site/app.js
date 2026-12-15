@@ -1455,6 +1455,12 @@ function zenChanged() {
 
 // --- Weather in the corner (Open-Meteo: free, no key, no Unsplash requests) --
 
+// In portrait the credit lifts above the weather and clock (see styles.css).
+new ResizeObserver(() => {
+  const h = $("corner").offsetHeight;
+  document.documentElement.style.setProperty("--corner-lift", h ? `${h + 14}px` : "0px");
+}).observe($("corner"));
+
 const WEATHERS = [["off", "Off"], ["temp", "Temperature"], ["tempSky", "Temperature and sky"]];
 const WEATHER_STORE = STORE + "-weather";
 let weatherTimer = null;

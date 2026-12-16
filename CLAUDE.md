@@ -33,3 +33,6 @@ The owner isn't a web developer. So:
 1. Create a branch for the change.
 2. Build a small list (`CATEGORIES=nature,nasa node scripts/build-catalogue.mjs`) and serve `site/` locally to try it.
 3. Update `README.md`, commit, open a pull request. Merging to `main` publishes the site.
+
+## Docs live in Notion
+The Markdown docs in this repo (README, CLAUDE.md, ROADMAP, `docs/`) are mastered in Notion, in Scott's **Claude Projects › Project Docs** database, where he reads and edits them. At the start of a session that changes this project, pull his Notion edits into the files; before committing, push your own doc changes back to Notion and commit the docs with the work. On Scott's Mac, follow `~/Projects/.notion-sync/SYNC.md`. Elsewhere (a cloud session), use the Notion connector: query Project Docs for this project and bring in any page edited since the file's last commit.

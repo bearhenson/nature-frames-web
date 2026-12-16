@@ -114,6 +114,7 @@ Visitors never call the Unsplash API and the access key never reaches a browser.
 1. Every 3 hours a GitHub Action ([`.github/workflows/publish.yml`](.github/workflows/publish.yml)) runs [`scripts/build-catalogue.mjs`](scripts/build-catalogue.mjs). It fetches 30 fresh photos per category (one Unsplash request each, about 21 in all; NASA (NASA sites) comes from NASA), plus two of the seven "Right now" searches and two of the six Zen mode searches in turn, and merges them with the list already on the site, keeping up to 120 per category. It also looks up the time zone of each new photo's map position with Open-Meteo (free, no key, not Unsplash), for the "local time there" line.
 2. The Action publishes `site/` plus that list (`data/catalogue.json`) to GitHub Pages.
 3. The page reads the list and loads the images straight from Unsplash (hotlinked, as Unsplash asks), which doesn't count against the API limit. So any number of visitors costs no API requests.
+4. The same list also feeds [Photo Match](https://github.com/bearhenson/photo-match), a memory game whose NASA and Zen games use the NASA and Zen mode photos. It only reads the list and loads the images, so it costs no API requests either.
 
 The access key is stored as the repository secret `UNSPLASH_ACCESS_KEY`, and NASA's key as `NASA_API_KEY`.
 

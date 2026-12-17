@@ -17,4 +17,4 @@ simple = { limit = 3, period = 60 }
 # and paste the id it prints here.
 [[kv_namespaces]]
 binding = "SEARCHES"
-id = "PASTE-THE-ID-HERE"
+id = "ae55e423ec72457faebc763f32863034"

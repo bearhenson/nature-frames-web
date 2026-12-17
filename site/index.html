@@ -154,7 +154,7 @@
       <p class="zen-note" id="zen-topics-note" hidden>Zen mode is on, so its calming photos play in place of these.</p>
       <div id="topics" class="grid"></div>
       <div class="edit-bar" id="edit-bar" hidden>
-        <small>Click ⊖ to take a category you never use off the list. ♥ Favorites always stays.</small>
+        <small>Click ⊖ to take a category you never use off the list. ♥ Favorites always stays. Your own searches can be added again below.</small>
         <button type="button" id="restore-topics" hidden></button>
       </div>
       <div class="fav-transfer">
@@ -163,6 +163,13 @@
         <input type="file" id="fav-file" accept=".json,application/json" hidden>
         <small id="fav-note"></small>
       </div>
+
+      <form class="search-row" id="search-form" hidden>
+        <input type="text" id="search-words" maxlength="60" autocomplete="off" enterkeyhint="done"
+          placeholder="Add your own: any word, such as lighthouses or foxes" aria-label="Add your own category">
+        <button type="submit">Add</button>
+        <small id="search-note" aria-live="polite"></small>
+      </form>
 
       <h3>Hidden with 👎 <small>photos and photographers you chose not to see</small></h3>
       <div class="hidden-row"><span id="hidden-summary"></span> <button type="button" id="unhide" hidden>Show them again</button></div>

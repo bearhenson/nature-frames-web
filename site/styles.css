@@ -471,11 +471,21 @@ body.controls #sleep { opacity: 1; pointer-events: auto; }
 .hidden-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 14px; }
 #hidden-summary { opacity: 0.85; }
 .weather-place { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
-.weather-place input[type=text] {
+.search-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 12px; }
+.search-row[hidden] { display: none; }
+.search-row button {
+  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22); border-radius: 999px;
+  padding: 6px 14px; font-size: 13px; cursor: pointer;
+}
+.search-row button:hover { background: rgba(255,255,255,0.18); }
+.search-row small { flex-basis: 100%; opacity: 0.7; font-size: 12.5px; }
+.search-row small:empty { display: none; }
+.search-row input[type=text], .weather-place input[type=text] {
   flex: 1 1 220px; font: inherit; font-size: 14px; color: #fff; background: rgba(255,255,255,0.1);
   border: 1px solid rgba(255,255,255,0.18); border-radius: 8px; padding: 6px 10px;
   -webkit-user-select: text; user-select: text;
 }
+.search-row input[type=text] { flex: 0 1 380px; min-width: 0; }
 .weather-place .units { flex: 0 0 auto; }
 .weather-note { display: block; margin-top: 6px; opacity: 0.7; font-size: 12.5px; }
 .sleep-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: 14px; }

@@ -15,7 +15,7 @@ const FAVORITES_KEEP = 1000;  // favorites kept in this browser
 // Your own categories: the search Worker's address ("" hides the Add box),
 // how many words stay in the list (as in the Mac app), and how often each
 // word's photos are refreshed and how many are kept.
-const SEARCH_URL = "https://pale-blue-search.ature--rames--eb.workers.dev/";
+const SEARCH_URL = "https://pale-blue-search.bearhenson.workers.dev/";
 const SEARCHES_KEPT = 8;
 const SEARCH_REFRESH_HOURS = 6;
 const SEARCH_PHOTOS_KEEP = 90;

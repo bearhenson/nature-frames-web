@@ -146,7 +146,7 @@ It guards the shared limit of 50 Unsplash requests an hour:
    It prints the Worker's address, such as `https://pale-blue-search.<you>.workers.dev`.
 4. Put that address in `SEARCH_URL` near the top of [`site/app.js`](site/app.js). Until then the **Add** box stays hidden.
 
-**It's set up** (December 2026): the Worker (`pale-blue-search`, called `nature-frames-search` until the rename) runs on Scott's Cloudflare account at `https://pale-blue-search.ature--rames--eb.workers.dev/`, and that address is in `SEARCH_URL`. If the workers.dev subdomain is ever renamed in the Cloudflare dashboard, update `SEARCH_URL` to match.
+**It's set up** (December 2026): the Worker (`pale-blue-search`, called `nature-frames-search` until the rename) runs on Scott's Cloudflare account at `https://pale-blue-search.bearhenson.workers.dev/`, and that address is in `SEARCH_URL`. The account's workers.dev subdomain is `bearhenson` (renamed in December 2026). If it is ever renamed again in the Cloudflare dashboard, update `SEARCH_URL` to match.
 
 After a change to `worker/search.js`, run the `deploy` line again. (`npx` fetches Cloudflare's `wrangler` tool when it runs; nothing is added to the site.)
 

@@ -2,3 +2,4 @@
 site/data/catalogue.json
 .DS_Store
 node_modules/
+.wrangler/

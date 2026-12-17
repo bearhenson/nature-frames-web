@@ -1,7 +1,7 @@
 # The search Worker for "your own categories" (see worker/search.js).
 # Deploy from the repository folder:  npx wrangler deploy --config worker/wrangler.toml
 # The key goes in once, as a secret:   npx wrangler secret put UNSPLASH_ACCESS_KEY --config worker/wrangler.toml
-name = "nature-frames-search"
+name = "pale-blue-search"
 main = "search.js"
 compatibility_date = "2026-12-01"
 

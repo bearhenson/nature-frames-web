@@ -1398,22 +1398,32 @@ function zenSuits(hex) {
 }
 
 // The sound is made in the browser as it plays (zen-sound.js). Browsers only
-// start sound after a click, tap or key, so it may wait for one.
-let audio = null, audioReady = null, audioStop = null, audioWaiting = false;
+// start sound after a click, tap or key, so it may wait for one. The sound
+// engine is asked to start right inside that click, tap or key (no waiting
+// first), or Safari and Chrome keep it silent.
+let audio = null, audioCtx = null, audioReady = null, audioStop = null, audioWaiting = false;
 function zenSoundWanted() { return settings.zen && settings.zenSound !== "off" && !sleeping; }
 /** The sound engine, set up once (null where the browser can't). */
 function ensureAudio() {
   audioReady ??= (async () => {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC || !("audioWorklet" in AC.prototype)) return null;
-    const ctx = new AC();
-    await ctx.audioWorklet.addModule("zen-sound.js");
-    const node = new AudioWorkletNode(ctx, "zen-sound", { numberOfInputs: 0, outputChannelCount: [2] });
-    node.connect(ctx.destination);
-    audio = { ctx, node };
+    // iPhone and iPad: play even when the ring switch is on silent.
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch { /* older Safari */ }
+    audioCtx = new AC();
+    await audioCtx.audioWorklet.addModule("zen-sound.js");
+    const node = new AudioWorkletNode(audioCtx, "zen-sound", { numberOfInputs: 0, outputChannelCount: [2] });
+    node.connect(audioCtx.destination);
+    audio = { ctx: audioCtx, node };
     return audio;
   })().catch(() => null); // no sound here; the photos carry on
   return audioReady;
+}
+/** Asks the sound engine to start. Never waited on: a browser that wants a
+ *  click first leaves the request pending until then. */
+function startAudio() {
+  if (!audioCtx || audioCtx.state === "running") return;
+  audioCtx.resume().then(() => { audioWaiting = audioCtx.state !== "running"; }, () => {});
 }
 async function updateZenSound() {
   if (!zenSoundWanted()) {
@@ -1429,15 +1439,17 @@ async function updateZenSound() {
   const a = await ensureAudio();
   if (!a || !zenSoundWanted()) return;
   a.node.port.postMessage({ sound: settings.zenSound, volume: settings.zenVolume });
-  if (a.ctx.state !== "running") await a.ctx.resume().catch(() => {});
-  audioWaiting = a.ctx.state !== "running";
-  if (audioWaiting && !settingsOpen()) note(touch ? "Zen mode · tap for sound" : "Zen mode · click or press a key for sound", 6);
+  if (a.ctx.state === "running") { audioWaiting = false; return; }
+  audioWaiting = true;
+  startAudio();
+  // Still silent a moment later: the browser is waiting for a click, tap or key.
+  await new Promise((r) => setTimeout(r, 400));
+  if (audioWaiting && zenSoundWanted() && a.ctx.state !== "running" && !settingsOpen())
+    note(touch ? "Zen mode · tap for sound" : "Zen mode · click or press a key for sound", 6);
 }
 // Any click, tap or key lets a waiting sound start.
-for (const type of ["pointerdown", "keydown", "touchend"]) {
-  addEventListener(type, () => {
-    if (audioWaiting && audio && zenSoundWanted()) audio.ctx.resume().then(() => { audioWaiting = audio.ctx.state !== "running"; });
-  }, true);
+for (const type of ["pointerdown", "pointerup", "click", "keydown", "touchend"]) {
+  addEventListener(type, () => { if (zenSoundWanted()) startAudio(); }, true);
 }
 function zenChanged() {
   document.body.classList.toggle("zen", settings.zen);

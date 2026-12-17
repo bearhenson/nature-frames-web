@@ -1,4 +1,4 @@
-/* Nature Frames · Web. The photo comes first: text and controls stay
+/* Pale Blue · Web. The photo comes first: text and controls stay
    hidden except the brief credit on each new photo, or when the mouse moves. */
 
 :root {
@@ -111,6 +111,7 @@ body.hint:not(.controls) #chrome .round, body.hint:not(.controls) #note { visibi
   box-shadow: 0 30px 80px rgba(0,0,0,0.45);
 }
 .panel h2 { font: 400 30px var(--serif); margin: 0 0 6px; }
+.panel h2 .logo { width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin-right: 0.15em; }
 .panel h2 .web {
   font: 600 11px var(--sans); letter-spacing: 0.15em; text-transform: uppercase; vertical-align: middle;
   padding: 3px 8px; border-radius: 6px; background: rgba(255,255,255,0.16); margin-left: 6px;

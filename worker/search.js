@@ -1,4 +1,4 @@
-// Nature Frames search: the website's "your own categories". A visitor types
+// Pale Blue search: the website's "your own categories". A visitor types
 // a word in Settings (such as "lighthouses"); the page asks this Worker,
 // which searches Unsplash with the key and answers with about 30 photos in
 // the same compact form as data/catalogue.json. The key stays here, in the
@@ -52,7 +52,7 @@ export default {
     const origin = request.headers.get("origin");
     if (request.method === "OPTIONS") return reply(null, 204, origin, { "access-control-allow-methods": "GET" });
     if (request.method !== "GET") return reply({ error: "GET only" }, 405, origin);
-    if (!allowed(origin)) return reply({ error: "This search is only for the Nature Frames website." }, 403, origin);
+    if (!allowed(origin)) return reply({ error: "This search is only for the Pale Blue website." }, 403, origin);
 
     const words = cleanWords(new URL(request.url).searchParams.get("q"));
     if (!words) return reply({ error: "Type a word to search for." }, 400, origin);

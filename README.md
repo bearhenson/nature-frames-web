@@ -1,8 +1,12 @@
-# Nature Frames · Web
+![Pale Blue logo: a pale blue dot in a band of sunlight](https://raw.githubusercontent.com/bearhenson/pale-blue-web/main/brand/pale-blue-mark.png)
 
-**The website version of [Nature Frames](https://github.com/bearhenson/nature-frames).** Anyone with the link gets a full-screen slideshow of inspiring photos from [Unsplash](https://unsplash.com/?utm_source=nature_frames&utm_medium=referral), in the categories they love. Nothing to install, and it works on phones too.
+# Pale Blue · Web
 
-**Open it:** https://bearhenson.github.io/nature-frames-web/
+*The whole world, slowly.* Pale Blue was called **Nature Frames** until December 2026; the Mac app is [Pale Blue](https://github.com/bearhenson/pale-blue). The logo and how to use it: [BRAND.md](BRAND.md).
+
+**The website version of [Pale Blue](https://github.com/bearhenson/pale-blue).** Anyone with the link gets a full-screen slideshow of inspiring photos from [Unsplash](https://unsplash.com/?utm_source=nature_frames&utm_medium=referral), in the categories they love. Nothing to install, and it works on phones too.
+
+**Open it:** https://bearhenson.github.io/pale-blue-web/
 
 Tick **[Zen mode](#zen-mode)** in Settings for calming photos at a slower pace, with soothing sound.
 
@@ -48,7 +52,7 @@ The Mac app opens on its own when the Mac is idle. This web version is a page yo
   - **Calming sound**, if you like: **Ocean waves** (at first), **Gentle rain**, **Birdsong**, **Soft tones** or **Lo-fi beats**, or **No sound**, with a volume slider. The waves roll in about six times a minute, the pace of slow, calming breathing; the soft tones are a few slow notes over a low drone that swells and fades at that same pace. Birdsong is birds calling every few seconds, near and far (chirps, whistles and trills), over a soft breeze. Lo-fi beats is a slow, lazy beat with warm electric-piano chords, a round bass and a little vinyl crackle. All of them are composed by the page as it plays, the same as the Mac app's. The sound fades in gently and stays quiet while the slideshow sleeps overnight.
 - **The sound is made in your browser as it plays**, the same sounds as the Mac app, so there are no recordings or music to license and nothing is downloaded or streamed. Browsers only start sound after a click, tap or key, so when the page opens in Zen mode a note says "click for sound" (or "tap for sound").
 - On iPhone and iPad, the ring/silent switch mutes web sound: turn it to ring to hear it.
-- **Why these choices?** The research behind each one, in plain language with sources, is in the Mac app's [Zen mode: what the research says calms us](https://github.com/bearhenson/nature-frames/blob/main/docs/zen-mode-research.md).
+- **Why these choices?** The research behind each one, in plain language with sources, is in the Mac app's [Zen mode: what the research says calms us](https://github.com/bearhenson/pale-blue/blob/main/docs/zen-mode-research.md).
 - Its photos come from six extra searches in the photo list; each builder run refreshes two of them in turn (about two more Unsplash requests every 3 hours).
 
 ### Not for me (👎)
@@ -67,7 +71,7 @@ The Mac app opens on its own when the Mac is idle. This web version is a page yo
 - In Settings, **♥ Favorites** is the first category, with the number of photos you've saved. Tick it alone for a **Favorites-only slideshow**, or with other categories to mix your favorites in.
 - Each favorite keeps its credit, location and links, and the credit reads "♥ Favorites · Nature" (or whichever category it came from).
 - Favorites are saved in this browser (up to 1,000), like your settings, so each device keeps its own list.
-- **Move them between devices and the Mac app:** in Settings, **Export ♥ Favorites** downloads *Nature Frames Favorites.json*; **Import ♥ Favorites…** adds the photos from such a file, made by another browser or by the Mac app (Settings › Export ♥ Favorites there). Only photos you don't have yet are added, so importing twice is harmless.
+- **Move them between devices and the Mac app:** in Settings, **Export ♥ Favorites** downloads *Pale Blue Favorites.json*; **Import ♥ Favorites…** adds the photos from such a file, made by another browser or by the Mac app (Settings › Export ♥ Favorites there). Only photos you don't have yet are added, so importing twice is harmless.
 
 ### Download
 - The ⤓ button (below the ⚙︎ gear) downloads the full-size photo through **Unsplash's own download link**, which credits the photographer.
@@ -152,7 +156,7 @@ cp .env.example .env          # then paste your Unsplash access key into .env
 CATEGORIES=nature,nasa node scripts/build-catalogue.mjs   # a small photo list (1 Unsplash request, 3 to NASA)
 python3 -m http.server 8417 --directory site
 ```
-Then open http://localhost:8417. Leave out `CATEGORIES` to fetch every category (about 25 requests). For a quick test without using any requests, download the live list instead: `curl -o site/data/catalogue.json https://bearhenson.github.io/nature-frames-web/data/catalogue.json`.
+Then open http://localhost:8417. Leave out `CATEGORIES` to fetch every category (about 25 requests). For a quick test without using any requests, download the live list instead: `curl -o site/data/catalogue.json https://bearhenson.github.io/pale-blue-web/data/catalogue.json`.
 
 ## About the Unsplash limit
 The key is a "demo" key: 50 API requests an hour, shared with the Mac app if it uses the same key. Each refresh uses about 25, and the builder stops early when fewer than 8 are left, keeping the photos it already has. For a public site Unsplash expects **production access** (free, 5,000 requests an hour): apply from the app's page at [unsplash.com/oauth/applications](https://unsplash.com/oauth/applications).

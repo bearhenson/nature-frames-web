@@ -1,6 +1,7 @@
 # Refreshes the photo list from Unsplash and publishes the site on GitHub Pages.
 # Runs every 3 hours, on every push to main, and on demand (Actions tab ->
-# "Refresh photos and publish" -> Run workflow). Each run uses about 25 of the
+# "Refresh photos and publish" -> Run workflow). A push only republishes the
+# live photo list with the new code (no API requests). Other runs use about 25 of the
 # 50 Unsplash API requests allowed per hour (21 Unsplash categories, plus 2 for "Right now"
 # and 2 for Zen mode). Time zones for the map card come from Open-Meteo (free).
 # The NASA category comes from NASA instead: 3 requests a run, one with the
@@ -36,6 +37,9 @@ jobs:
           UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
           NASA_API_KEY: ${{ secrets.NASA_API_KEY }}
           PREVIOUS_URL: https://bearhenson.github.io/pale-blue-web/data/catalogue.json
+          # A push (a code change) republishes the live list without fetching,
+          # so merges don't use up Unsplash's hourly allowance.
+          REUSE_ONLY: ${{ github.event_name == 'push' }}
         run: node scripts/build-catalogue.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

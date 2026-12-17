@@ -1,4 +1,4 @@
-// Nature Frames · Web: a full-screen slideshow of Unsplash photos in the
+// Pale Blue · Web: a full-screen slideshow of Unsplash photos in the
 // categories the visitor chooses. The photo list (data/catalogue.json) is
 // built every few hours by a GitHub Action; this page never calls the
 // Unsplash API and holds no key. Images are hotlinked from Unsplash.
@@ -215,7 +215,7 @@ function toggleFavorite() {
 }
 
 // --- Moving Favorites between the website and the Mac app -------------------
-// Both read and write the same file ("Nature Frames Favorites.json"): the
+// Both read and write the same file ("Pale Blue Favorites.json"): the
 // photos' details as kept here, plus the category each came from. Importing
 // adds only the photos not already in Favorites.
 
@@ -224,11 +224,11 @@ const FAVORITES_FORMAT = "nature-frames-favorites";
 function exportFavorites() {
   if (!favorites.length) return favNote("No Favorites to export yet.");
   const file = {
-    format: FAVORITES_FORMAT, version: 1, app: "Nature Frames Web", exported: new Date().toISOString(),
+    format: FAVORITES_FORMAT, version: 1, app: "Pale Blue Web", exported: new Date().toISOString(),
     favorites: favorites.map(({ from, ...p }) => ({ ...p, category: from ?? null })),
   };
   const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: "application/json" }));
-  const a = Object.assign(document.createElement("a"), { href: url, download: "Nature Frames Favorites.json" });
+  const a = Object.assign(document.createElement("a"), { href: url, download: "Pale Blue Favorites.json" });
   document.body.append(a);
   a.click();
   a.remove();
@@ -243,7 +243,7 @@ async function importFavorites(file) {
     if (data?.format !== FAVORITES_FORMAT || !Array.isArray(data.favorites)) throw new Error();
     list = data.favorites;
   } catch {
-    return favNote("That isn't a Nature Frames Favorites file.");
+    return favNote("That isn't a Pale Blue Favorites file.");
   }
   const str = (v) => (typeof v === "string" ? v : null);
   const have = new Set(favorites.map((p) => p.id));
@@ -825,7 +825,7 @@ function creditsNote(p, slug) {
       ...(p.wiki ? [`- **Learn more:** [Wikipedia](${wikipediaURL(p.wiki)})`] : []),
       owned ? `- **Rights:** © ${esc(p.name)}. Ask them before using it beyond personal viewing.`
         : "- **Rights:** NASA images are generally free to use with credit; see [NASA's media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/).",
-      "", `_Saved from Nature Frames · Web on ${new Date().toLocaleDateString(undefined, { dateStyle: "long" })}._`, "",
+      "", `_Saved from Pale Blue · Web on ${new Date().toLocaleDateString(undefined, { dateStyle: "long" })}._`, "",
     ].join("\n");
   }
   slug = homeSlug(p, slug);
@@ -842,7 +842,7 @@ function creditsNote(p, slug) {
   }
   if (p.location) lines.push(`- **Taken in:** [${esc(p.location.name)}](${$("place").href}) (Google Maps)`);
   lines.push(`- **License:** [Unsplash License](${withUTM("https://unsplash.com/license")}): free to use; credit appreciated`, "",
-    `_Saved from Nature Frames · Web on ${new Date().toLocaleDateString(undefined, { dateStyle: "long" })}._`, "");
+    `_Saved from Pale Blue · Web on ${new Date().toLocaleDateString(undefined, { dateStyle: "long" })}._`, "");
   return lines.join("\n");
 }
 

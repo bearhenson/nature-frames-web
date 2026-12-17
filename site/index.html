@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Nature Frames · Web</title>
+  <title>Pale Blue · Web</title>
   <meta name="description" content="A full-screen slideshow of inspiring photos from Unsplash, in the categories you love.">
   <meta name="theme-color" content="#000000">
   <!-- Added to the Home Screen on iPhone or iPad, it opens full screen like an app. -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Nature Frames">
+  <meta name="apple-mobile-web-app-title" content="Pale Blue">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -98,11 +98,11 @@
   <div id="fsinfo" hidden>
     <div class="card">
       <h2>Full screen</h2>
-      <p>For a clean full screen, where everything fades away with the photo, open Nature Frames from your Home Screen:</p>
+      <p>For a clean full screen, where everything fades away with the photo, open Pale Blue from your Home Screen:</p>
       <ol>
         <li>Tap the Share button <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg> <span id="fs-where"></span>.</li>
         <li>Choose <b>Add to Home Screen</b>.</li>
-        <li>Open Nature Frames from its new icon.</li>
+        <li>Open Pale Blue from its new icon.</li>
       </ol>
       <p class="tip">Safari's own full screen keeps Safari's ✕ on screen; web pages can't hide it.</p>
       <div class="buttons">
@@ -115,7 +115,7 @@
   <!-- First visit on a touch screen: the gestures -->
   <div id="coach" hidden>
     <div class="card">
-      <h2>Using Nature Frames</h2>
+      <h2>Using Pale Blue</h2>
       <ul>
         <li><span class="g">⟷</span><span><b>Swipe</b> left or right for the next or previous photo</span></li>
         <li><span class="g">●</span><span><b>Tap</b> for the options, including <b>Pause</b></span></li>
@@ -129,11 +129,11 @@
   <!-- Settings -->
   <div id="settings" hidden>
     <div class="panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-      <h2 id="settings-title">Nature Frames <span class="web">Web</span></h2>
+      <h2 id="settings-title"><img class="logo" src="logo.svg" alt="" width="28" height="28"> Pale Blue <span class="web">Web</span></h2>
       <p class="welcome" id="welcome" hidden>Pick the categories you love, then press Start. Photos come from Unsplash and change on their own.</p>
 
       <h3>Zen mode <small>calming photos of water, greenery and wide views, a slower pace, and soothing sound</small></h3>
-      <label class="check"><input type="checkbox" id="zen"> Zen mode <small>(<a href="https://github.com/bearhenson/nature-frames/blob/main/docs/zen-mode-research.md" target="_blank" rel="noopener">why these choices?</a>)</small></label>
+      <label class="check"><input type="checkbox" id="zen"> Zen mode <small>(<a href="https://github.com/bearhenson/pale-blue/blob/main/docs/zen-mode-research.md" target="_blank" rel="noopener">why these choices?</a>)</small></label>
       <div class="zen-sound" id="zen-sound-row">
         <select id="zen-sound" aria-label="Zen sound"></select>
         <input type="range" id="zen-volume" min="0" max="1" step="0.05" aria-label="Volume">

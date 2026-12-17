@@ -3,7 +3,7 @@
 const SHELL = "nf-shell-v9";
 const PHOTOS = "nf-photos-v1";
 const KEEP_PHOTOS = 100;
-const FILES = ["./", "index.html", "styles.css", "app.js", "icon.svg", "icon-180.png", "icon-512.png", "manifest.webmanifest", "zen-sound.js"];
+const FILES = ["./", "index.html", "styles.css", "app.js", "icon.svg", "logo.svg", "icon-180.png", "icon-512.png", "manifest.webmanifest", "zen-sound.js"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

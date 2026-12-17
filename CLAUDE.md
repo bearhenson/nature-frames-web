@@ -1,11 +1,14 @@
-# Nature Frames · Web: notes for Claude
+# Pale Blue · Web: notes for Claude
 
 ## What this is
-The **website** version of the Nature Frames Mac app (separate repo: `bearhenson/nature-frames`). A static site on GitHub Pages: a full-screen slideshow of Unsplash photos in the categories each visitor chooses. Public: anyone with the URL can use it.
+The **website** version of the Pale Blue Mac app (separate repo: `bearhenson/pale-blue`). A static site on GitHub Pages: a full-screen slideshow of Unsplash photos in the categories each visitor chooses. Public: anyone with the URL can use it.
 
 The owner isn't a web developer. So:
 - Explain what you changed in plain language, briefly, and say how to try it (see "Run it locally" in the README).
 - Prefer small, focused changes.
+
+## The name
+Pale Blue · Web was called **Nature Frames · Web** until December 2026 (repo `nature-frames-web`, site `bearhenson.github.io/nature-frames-web/`, now `bearhenson.github.io/pale-blue-web/`). Some identifiers keep the old name on purpose: the `localStorage` keys (`natureframes-web…`, so visitors keep their settings and Favorites), `utm_source=nature_frames`, the Favorites format `nature-frames-favorites`, and the search Worker's name and address (`nature-frames-search`). Don't rename them. Logo files and rules: `BRAND.md` and `brand/`; `site/icon.svg`, `icon-180.png` and `icon-512.png` are the Pale Blue app icon.
 
 ## Hard constraints
 - **The Unsplash key never goes in the site.** It's only in `.env` (gitignored, local), the repository secret `UNSPLASH_ACCESS_KEY` (used by the Action) and the search Worker's secret of the same name. Never commit or print it. The page must never call `api.unsplash.com`; typed searches go through the Worker.

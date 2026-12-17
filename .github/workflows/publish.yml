@@ -35,7 +35,7 @@ jobs:
         env:
           UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
           NASA_API_KEY: ${{ secrets.NASA_API_KEY }}
-          PREVIOUS_URL: https://bearhenson.github.io/nature-frames-web/data/catalogue.json
+          PREVIOUS_URL: https://bearhenson.github.io/pale-blue-web/data/catalogue.json
         run: node scripts/build-catalogue.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

@@ -19,6 +19,7 @@ const SEARCH_URL = "https://nature-frames-search.ature--rames--eb.workers.dev/";
 const SEARCHES_KEPT = 8;
 const SEARCH_REFRESH_HOURS = 6;
 const SEARCH_PHOTOS_KEEP = 90;
+const SEARCH_RETRY_MINUTES = 5; // while a ticked word is still waiting for photos
 
 // --- Settings (saved in this browser) --------------------------------------
 
@@ -146,7 +147,9 @@ async function fetchSearch(words) {
     const fresh = (await r.json()).photos ?? [];
     const seen = new Set(fresh.map((p) => p.id));
     const old = searchPhotos[words]?.photos ?? [];
-    searchPhotos[words] = { at: Date.now(), photos: [...fresh, ...old.filter((p) => !seen.has(p.id))].slice(0, SEARCH_PHOTOS_KEEP) };
+    const photos = [...fresh, ...old.filter((p) => !seen.has(p.id))].slice(0, SEARCH_PHOTOS_KEEP);
+    // "none": Unsplash has nothing for these words; don't ask again for 6 hours.
+    searchPhotos[words] = { at: Date.now(), photos, ...(!photos.length && { none: true }) };
     saveSearchPhotos();
     catalogue.photos[searchSlug(words)] = searchPhotos[words].photos;
     delete feed.decks[searchSlug(words)]; // deal the new photos
@@ -156,16 +159,38 @@ async function fetchSearch(words) {
   }
 }
 
-/** Chosen searches with no photos yet, or none for 6 hours: fetch them. */
+/** Ticked words still waiting for photos: Unsplash was busy (its hourly
+ *  allowance used up) or the connection dropped when they were added. */
+function waitingSearches() {
+  return settings.searches.filter((w) => settings.topics.includes(searchSlug(w))
+    && !searchPhotos[w]?.photos?.length && !searchPhotos[w]?.none);
+}
+
+/** Chosen searches with no photos yet, or none for 6 hours: fetch them.
+ *  Words still waiting are tried again every 5 minutes. */
+let searchRetry = null;
 async function refreshSearches() {
+  clearTimeout(searchRetry);
   if (!SEARCH_URL || offline) return;
   for (const w of settings.searches) {
     if (!settings.topics.includes(searchSlug(w))) continue;
-    const at = searchPhotos[w]?.at ?? 0;
-    if (Date.now() - at < SEARCH_REFRESH_HOURS * 3600e3 && searchPhotos[w]?.photos?.length) continue;
+    const kept = searchPhotos[w];
+    const fresh = Date.now() - (kept?.at ?? 0) < SEARCH_REFRESH_HOURS * 3600e3;
+    if (fresh && (kept.photos?.length || kept.none)) continue;
     const had = !!catalogue.photos[searchSlug(w)]?.length;
-    if ((await fetchSearch(w)) === "ok" && !had) topicsChanged();
+    const result = await fetchSearch(w);
+    if (result === "ok" && !had) { topicsChanged(); if ($("search-note").textContent.includes(titleCase(w))) $("search-note").textContent = ""; }
   }
+  if (waitingSearches().length) searchRetry = setTimeout(refreshSearches, SEARCH_RETRY_MINUTES * 60e3);
+}
+
+/** Says on screen which ticked words are still waiting, so the photos from
+ *  other categories in the meantime don't look like a mistake. */
+function sayWaiting() {
+  const waiting = waitingSearches();
+  if (!waiting.length || settings.zen || sleeping) return;
+  const names = waiting.map((w) => `“${escapeHTML(titleCase(w))}”`).join(" and ");
+  note(`Still finding photos of ${names}: Unsplash is busy, so it tries again every few minutes. Other photos until then.`, 8);
 }
 
 /** Adds the typed words as a category, ticked, and shows photos for it as
@@ -189,10 +214,11 @@ async function addSearch(text) {
   $("search-note").textContent = {
     ok: "",
     none: `Unsplash has no photos for ${name}. Try other words.`,
-    busy: `Lots of searches right now, so ${name} will fill in a little later.`,
-    failed: `Couldn't search for ${name} just now. It will try again next time.`,
+    busy: `Unsplash is busy right now (its hourly limit), so photos of ${name} will come in a few minutes. It keeps trying; other photos show until then.`,
+    failed: `Couldn't search for ${name} just now. It keeps trying every few minutes.`,
   }[result];
   if (result === "ok") topicsChanged();
+  else if (waitingSearches().length) { clearTimeout(searchRetry); searchRetry = setTimeout(refreshSearches, SEARCH_RETRY_MINUTES * 60e3); }
 }
 
 function toggleFavorite() {
@@ -1047,6 +1073,7 @@ function topicsChanged() {
     upcoming = null;
     const item = feed.next();
     if (item && !busy && !sleeping) show(item);
+    if (!settingsOpen()) sayWaiting();
   }, 600);
 }
 
@@ -1095,6 +1122,7 @@ function closeSettings() {
   $("done").textContent = "Done";
   activateControls();
   if (!current) start();
+  else sayWaiting();
 }
 
 // --- Input ------------------------------------------------------------------
@@ -1815,5 +1843,5 @@ if (firstVisit) {
 } else {
   start();
 }
-refreshSearches();
+refreshSearches().then(sayWaiting);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

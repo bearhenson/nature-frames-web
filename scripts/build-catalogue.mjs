@@ -7,6 +7,8 @@
 //   UNSPLASH_ACCESS_KEY  the key (from the environment, or .env locally)
 //   PREVIOUS_URL         the live catalogue to merge with (optional)
 //   CATEGORIES           comma-separated slugs, to fetch only some (testing)
+//   REUSE_ONLY           "true": republish the live list without API requests
+//                        (the Action sets it on a push, i.e. a code change)
 //   NASA_API_KEY         NASA's key, for the NASA category's Astronomy Picture
 //                        of the Day (environment or .env; DEMO_KEY without one)
 //   (Time zones for the "local time there" line come from Open-Meteo: free, no key.)
@@ -307,7 +309,14 @@ async function main() {
   }
 
   const ALL = [...CATEGORIES, ...MOMENTS, ...ZEN];
-  const wanted = only ? ALL.filter((c) => only.includes(c.slug))
+  // A rebuild for a code change (REUSE_ONLY=true, set by the Action on a
+  // push) publishes the live list as it is: no Unsplash or NASA requests, so
+  // merging a few changes in a row doesn't use up the hourly allowance that
+  // typed searches need. Only when there's no live list yet does it fetch.
+  const reuse = process.env.REUSE_ONLY === "true" && Object.keys(previous.photos ?? {}).length > 0;
+  if (reuse) console.log("reusing the live photo list (a code change): no API requests");
+  const wanted = reuse ? []
+    : only ? ALL.filter((c) => only.includes(c.slug))
     : [...CATEGORIES, ...inTurn(MOMENTS, previous), ...inTurn(ZEN, previous)];
   const photos = {};
   for (const c of ALL) photos[c.slug] = previous.photos?.[c.slug] ?? [];

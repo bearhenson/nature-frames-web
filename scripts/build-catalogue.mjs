@@ -16,6 +16,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { slim, lookUpTimeZones } from "./unsplash-photo.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "site/data/catalogue.json");
@@ -86,10 +87,9 @@ function inTurn(list, previous) {
 }
 
 // The time zone of each photo's map position, for the "local time there"
-// line. Open-Meteo is free, needs no key and takes many places per request;
-// it has nothing to do with the Unsplash limit. Only photos without one yet,
-// and at most 500 places a run (Open-Meteo allows 600 a minute), so the
-// first runs fill in the older photos bit by bit.
+// line (Open-Meteo: free, no key, nothing to do with the Unsplash limit).
+// Only photos without one yet, and at most 500 places a run (Open-Meteo
+// allows 600 a minute), so the first runs fill in the older photos bit by bit.
 const TIME_ZONES_PER_RUN = 500;
 async function addTimeZones(photos) {
   const need = [];
@@ -100,27 +100,8 @@ async function addTimeZones(photos) {
       if (l?.lat != null && !l.tz && !seen.has(p.id)) { seen.add(p.id); need.push(l); }
     }
   }
-  let found = 0;
   need.splice(TIME_ZONES_PER_RUN);
-  for (let i = 0; i < need.length; i += 100) {
-    const batch = need.slice(i, i + 100);
-    const q = new URLSearchParams({
-      latitude: batch.map((l) => l.lat.toFixed(4)).join(","),
-      longitude: batch.map((l) => l.lng.toFixed(4)).join(","),
-      timezone: "auto", current: "is_day",
-    });
-    try {
-      const r = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`);
-      if (!r.ok) { console.log(`time zones: HTTP ${r.status}`); break; }
-      const j = await r.json();
-      (Array.isArray(j) ? j : [j]).forEach((res, k) => {
-        if (res?.timezone && res.timezone !== "GMT") { batch[k].tz = res.timezone; found++; }
-      });
-    } catch (e) {
-      console.log(`time zones: ${e.message}`);
-      break;
-    }
-  }
+  const found = await lookUpTimeZones(need, (m) => console.log(m));
   // The same photo can sit in two categories: share what was found.
   const byId = new Map();
   for (const list of Object.values(photos)) for (const p of list) if (p.location?.tz) byId.set(p.id, p.location.tz);
@@ -307,37 +288,6 @@ async function fetchNASA() {
     console.log(r.status === "fulfilled" ? `nasa ${n}: ${r.value.length}` : `nasa ${n}: failed (${r.reason?.message})`);
   });
   return results.flatMap((r) => (r.status === "fulfilled" ? r.value : [])).sort(() => Math.random() - 0.5);
-}
-
-function location(l) {
-  if (!l) return null;
-  const full = (l.name || "").trim();
-  const short = [l.city, l.country].map((s) => (s || "").trim()).filter(Boolean).join(", ");
-  // Some names are full street addresses; prefer "City, Country" then.
-  const name = (full.length > 48 && short) || !full ? short : full;
-  if (!name) return null;
-  const lat = l.position?.latitude, lng = l.position?.longitude;
-  const coords = typeof lat === "number" && typeof lng === "number" && !(lat === 0 && lng === 0);
-  return coords ? { name, lat, lng } : { name };
-}
-
-// Only what the page needs, to keep the file small.
-function slim(p) {
-  if (p.premium || p.plus || !p.urls?.raw || p.urls.raw.includes("plus.unsplash.com")) return null;
-  const text = (p.alt_description || p.description || "").trim();
-  return {
-    id: p.id,
-    title: text ? text[0].toUpperCase() + text.slice(1) : "Untitled",
-    color: p.color || "#222",
-    w: p.width || 3,
-    h: p.height || 2,
-    raw: p.urls.raw,
-    page: p.links.html,
-    name: p.user.name,
-    username: p.user.username,
-    profile: p.user.links.html,
-    location: location(p.location),
-  };
 }
 
 async function main() {

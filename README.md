@@ -79,7 +79,8 @@ Saved in each visitor's own browser. The first visit opens Settings so you can p
 - **Time on each photo**: 10, 15 or 20 seconds, then every 30 seconds up to 5 minutes, every minute up to 10, and every 5 minutes up to 30.
 - **Keep the screen awake**: as above.
 - **Categories**: Nature, Travel, Animals, **NASA (NASA sites)** (NASA's own imagery, straight from NASA: see [NASA](#nasa); Edit list can't remove it), **NASA (Unsplash)** (NASA's Unsplash account), Wallpapers, Architecture, Street Photography, People, Film, Textures and more. None checked shows them all.
-- **Fewer categories to choose from**: click **Edit list** beside Categories, then the red ⊖ next to any category you never use. It leaves the list (and stops showing, if it was ticked), and stays gone next time. **Bring back … removed** puts them all back. ♥ Favorites always stays. Click **Done editing** to tick boxes again.
+- **Your own categories**: type any word below the categories, such as *lighthouses* or *foxes*, and press **Add** (or Return). It's ticked straight away and mixes in like any other category, with photos found on Unsplash for those words. The last 8 you added stay in the list (with a 🔍) to tick or untick later, shown with capitals like the other categories (*lighthouses* shows as Lighthouses), however you typed them. Each one's photos are kept in your browser and topped up every 6 hours while it's ticked. See [Your own categories](#your-own-categories-the-search-worker) for how the search works.
+- **Fewer categories to choose from**: click **Edit list** beside Categories, then the red ⊖ next to any category you never use. It leaves the list (and stops showing, if it was ticked), and stays gone next time. **Bring back … removed** puts the built-in categories back; your own searches can be added again by typing them. ♥ Favorites always stays. Click **Done editing** to tick boxes again.
 - **🕰 Right now** (a category): photos that suit the moment: **sunrise** early in the morning (5 to 9), **sunset** in the evening (5 PM to 9 PM), **the night sky** at night, and **the season** the rest of the day (spring blossom, summer, autumn leaves, winter snow; flipped for visitors south of the equator, judged by their time zone). Tick it alone or mix it with others. Its photos come from seven extra searches in the photo list; each builder run refreshes two of them in turn, so it costs only about two more API requests every 3 hours.
 - **Transition**: Cross-fade, Fade to Black, Slide, Push or Zoom.
 - **Filter**: Original, Ansel Adams, Sepia, Moody, Faded Film or Vintage.
@@ -96,7 +97,6 @@ Saved in each visitor's own browser. The first visit opens Settings so you can p
 The website has everything the Mac app has, except what a web page can't do or shouldn't do on a public site:
 - **No starting on its own** when the computer is idle, no "Play for" hand-over to the screen saver, and no menu-bar button: browsers can't do those. Open the page when you want it.
 - **No best-guess locations** for photos without one: on a public site every visitor's click would spend the owner's Anthropic credit.
-- **No "your own categories"** (typing any search word): each visitor's searches would need their own Unsplash requests, and the shared demo key allows only 50 an hour. The website plays from a photo list built every 3 hours instead.
 - **No panorama across several displays**: a web page lives in one window on one screen.
 - **No smart drift** toward the photo's subject: the Mac finds it with Apple's Vision on the Mac itself; a browser has no such built-in tool, so the drift goes toward a random point.
 - **The map is a street map** (OpenStreetMap) rather than Apple's satellite map, which only Mac apps can use.
@@ -117,6 +117,32 @@ Visitors never call the Unsplash API and the access key never reaches a browser.
 4. The same list also feeds [Photo Match](https://github.com/bearhenson/photo-match), a memory game whose NASA and Zen games use the NASA and Zen mode photos. It only reads the list and loads the images, so it costs no API requests either.
 
 The access key is stored as the repository secret `UNSPLASH_ACCESS_KEY`, and NASA's key as `NASA_API_KEY`.
+
+## Your own categories: the search Worker
+A word someone types in Settings can't wait for the 3-hourly list, so it's searched at that moment by a small [Cloudflare Worker](https://developers.cloudflare.com/workers/) ([`worker/search.js`](worker/search.js)): the page asks it for "lighthouses", and it asks Unsplash (`/photos/random?query=lighthouses`, 30 photos) with the key, which lives only in the Worker's own secrets. Photos come back in the same form as the photo list, with time zones from Open-Meteo, and Unsplash+ photos left out. It's free on Cloudflare's free plan.
+
+It guards the shared limit of 50 Unsplash requests an hour:
+- **Each word is searched at most once every 6 hours**, however many people ask; the answer is kept in Workers KV.
+- **It stops searching while fewer than 30 requests are left** in the hour, so the builder and the Mac app keep theirs. Visitors then see "Lots of searches right now… will fill in a little later", and it tries again next time.
+- **Each visitor can start at most 3 new searches a minute**, and only this website (and `localhost`, for testing) may use it.
+
+**Setting it up (once):**
+1. Make a free account at [dash.cloudflare.com](https://dash.cloudflare.com/sign-up).
+2. In this folder, sign in and make the store for kept searches:
+   ```bash
+   npx wrangler login
+   npx wrangler kv namespace create SEARCHES --config worker/wrangler.toml
+   ```
+   Paste the `id` it prints into [`worker/wrangler.toml`](worker/wrangler.toml), in place of `PASTE-THE-ID-HERE`.
+3. Give the Worker the Unsplash key, then publish it:
+   ```bash
+   npx wrangler secret put UNSPLASH_ACCESS_KEY --config worker/wrangler.toml
+   npx wrangler deploy --config worker/wrangler.toml
+   ```
+   It prints the Worker's address, such as `https://nature-frames-search.<you>.workers.dev`.
+4. Put that address in `SEARCH_URL` near the top of [`site/app.js`](site/app.js). Until then the **Add** box stays hidden.
+
+After a change to `worker/search.js`, run the `deploy` line again. (`npx` fetches Cloudflare's `wrangler` tool when it runs; nothing is added to the site.)
 
 ## Run it locally
 ```bash

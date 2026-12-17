@@ -2,6 +2,8 @@
 // categories the visitor chooses. The photo list (data/catalogue.json) is
 // built every few hours by a GitHub Action; this page never calls the
 // Unsplash API and holds no key. Images are hotlinked from Unsplash.
+// The visitor's own categories (typed words) are searched by a small
+// Cloudflare Worker (worker/search.js), which holds the key instead.
 
 const UTM = "utm_source=nature_frames&utm_medium=referral";
 const STORE = "natureframes-web";
@@ -10,6 +12,13 @@ const CONTROLS_SECONDS = matchMedia("(hover: none)").matches ? 5 : 3.5; // after
 const HISTORY = 12;           // photos ← can go back through
 const OFFLINE_KEEP = 100;     // recently shown photos remembered for offline
 const FAVORITES_KEEP = 1000;  // favorites kept in this browser
+// Your own categories: the search Worker's address ("" hides the Add box),
+// how many words stay in the list (as in the Mac app), and how often each
+// word's photos are refreshed and how many are kept.
+const SEARCH_URL = "";
+const SEARCHES_KEPT = 8;
+const SEARCH_REFRESH_HOURS = 6;
+const SEARCH_PHOTOS_KEEP = 90;
 
 // --- Settings (saved in this browser) --------------------------------------
 
@@ -36,6 +45,7 @@ const defaults = {
   weather: "off", weatherPlace: null, fahrenheit: null,
   sleep: false, sleepFrom: "22:00", sleepTo: "07:00",
   removed: [],
+  searches: [], // your own categories, most recent first ("lighthouses")
 };
 const firstVisit = !localStorage.getItem(STORE);
 const settings = { ...defaults, ...JSON.parse(localStorage.getItem(STORE) || "{}") };
@@ -92,6 +102,97 @@ function homeSlug(photo, slug) { return slug === "favorites" ? photo.from : slug
 function addFavoritesCategory() {
   catalogue.categories = [{ slug: "favorites", title: "Favorites" }, ...catalogue.categories.filter((c) => c.slug !== "favorites")];
   catalogue.photos.favorites = favorites;
+}
+
+// --- Your own categories (Settings › Add) ----------------------------------
+// Any words, such as "lighthouses", searched on Unsplash like the other
+// categories (through the search Worker) and chosen as "search:<words>".
+// The last 8 stay in the list with a 🔍, as in the Mac app. Each word's
+// photos are kept in this browser and refreshed every 6 hours while chosen.
+
+const SEARCH_PREFIX = "search:";
+const SEARCH_STORE = STORE + "-searches";
+let searchPhotos = {};
+try { searchPhotos = JSON.parse(localStorage.getItem(SEARCH_STORE) || "{}"); } catch { searchPhotos = {}; }
+function saveSearchPhotos() {
+  for (const w of Object.keys(searchPhotos)) if (!settings.searches.includes(w)) delete searchPhotos[w];
+  try { localStorage.setItem(SEARCH_STORE, JSON.stringify(searchPhotos)); } catch { /* storage full */ }
+}
+const searchSlug = (words) => SEARCH_PREFIX + words;
+const searchWords = (slug) => (slug?.startsWith(SEARCH_PREFIX) ? slug.slice(SEARCH_PREFIX.length) : null);
+/** "misty forests" -> "Misty Forests"; saved and searched in lowercase. */
+function titleCase(words) { return words.split(" ").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" "); }
+/** What was typed, as it's saved: lowercase, single spaces, 40 letters at most. */
+function cleanWords(text) { return text.toLowerCase().split(/\s+/).filter(Boolean).join(" ").slice(0, 40).trim(); }
+
+/** The searches as categories, just after ♥ Favorites. */
+function addSearchCategories() {
+  const others = catalogue.categories.filter((c) => !c.search);
+  const searches = settings.searches.map((w) => ({ slug: searchSlug(w), title: titleCase(w), query: w, search: true }));
+  const at = others[0]?.slug === "favorites" ? 1 : 0;
+  catalogue.categories = [...others.slice(0, at), ...searches, ...others.slice(at)];
+  for (const k of Object.keys(catalogue.photos)) if (k.startsWith(SEARCH_PREFIX)) delete catalogue.photos[k];
+  for (const w of settings.searches) catalogue.photos[searchSlug(w)] = searchPhotos[w]?.photos ?? [];
+}
+
+/** Fetches fresh photos for the words, merged with those kept (newest first).
+ *  Returns "ok", "none" (nothing found), "busy" or "failed". */
+async function fetchSearch(words) {
+  if (!SEARCH_URL) return "failed";
+  try {
+    const r = await fetch(`${SEARCH_URL}?${new URLSearchParams({ q: words })}`);
+    if (r.status === 429) return "busy";
+    if (!r.ok) return "failed";
+    const fresh = (await r.json()).photos ?? [];
+    const seen = new Set(fresh.map((p) => p.id));
+    const old = searchPhotos[words]?.photos ?? [];
+    searchPhotos[words] = { at: Date.now(), photos: [...fresh, ...old.filter((p) => !seen.has(p.id))].slice(0, SEARCH_PHOTOS_KEEP) };
+    saveSearchPhotos();
+    catalogue.photos[searchSlug(words)] = searchPhotos[words].photos;
+    delete feed.decks[searchSlug(words)]; // deal the new photos
+    return searchPhotos[words].photos.length ? "ok" : "none";
+  } catch {
+    return "failed";
+  }
+}
+
+/** Chosen searches with no photos yet, or none for 6 hours: fetch them. */
+async function refreshSearches() {
+  if (!SEARCH_URL || offline) return;
+  for (const w of settings.searches) {
+    if (!settings.topics.includes(searchSlug(w))) continue;
+    const at = searchPhotos[w]?.at ?? 0;
+    if (Date.now() - at < SEARCH_REFRESH_HOURS * 3600e3 && searchPhotos[w]?.photos?.length) continue;
+    const had = !!catalogue.photos[searchSlug(w)]?.length;
+    if ((await fetchSearch(w)) === "ok" && !had) topicsChanged();
+  }
+}
+
+/** Adds the typed words as a category, ticked, and shows photos for it as
+ *  soon as they arrive. The last 8 searches stay in the list. */
+async function addSearch(text) {
+  const words = cleanWords(text);
+  if (!words) return;
+  settings.searches = [words, ...settings.searches.filter((w) => w !== words)].slice(0, SEARCHES_KEPT);
+  const slug = searchSlug(words);
+  // A search dropped from the list is no longer chosen either.
+  settings.topics = [...settings.topics.filter((s) => s !== slug && (!searchWords(s) || settings.searches.includes(searchWords(s)))), slug];
+  saveSettings();
+  saveSearchPhotos();
+  addSearchCategories();
+  buildTopics();
+  topicsChanged();
+  const name = `“${titleCase(words)}”`;
+  if (catalogue.photos[slug].length && Date.now() - (searchPhotos[words]?.at ?? 0) < SEARCH_REFRESH_HOURS * 3600e3) return;
+  $("search-note").textContent = `Finding photos of ${name}…`;
+  const result = await fetchSearch(words);
+  $("search-note").textContent = {
+    ok: "",
+    none: `Unsplash has no photos for ${name}. Try other words.`,
+    busy: `Lots of searches right now, so ${name} will fill in a little later.`,
+    failed: `Couldn't search for ${name} just now. It will try again next time.`,
+  }[result];
+  if (result === "ok") topicsChanged();
 }
 
 function toggleFavorite() {
@@ -834,6 +935,16 @@ function buildSettings() {
   // Edit list
   $("edit-topics").onclick = () => setEditingTopics(!editingTopics);
   $("restore-topics").onclick = () => { settings.removed = []; saveSettings(); buildTopics(); };
+
+  // Your own categories
+  $("search-form").hidden = !SEARCH_URL;
+  $("search-form").onsubmit = (e) => {
+    e.preventDefault();
+    const field = $("search-words");
+    const text = field.value;
+    field.value = "";
+    addSearch(text);
+  };
 }
 
 function buildTopics() {
@@ -855,10 +966,14 @@ function buildTopics() {
       settings.topics = [...topics.querySelectorAll("input")].filter((b) => b.checked).map((b) => b.dataset.slug);
       saveSettings();
       topicsChanged();
+      refreshSearches(); // a search ticked again may need photos
     };
     if (c.slug === "favorites") {
       label.id = "favorites-label";
       label.append(box, "♥ Favorites ", Object.assign(document.createElement("small"), { id: "favorites-count" }));
+    } else if (c.search) {
+      label.title = `Photos found on Unsplash for “${c.title}”`;
+      label.append(box, `🔍 ${c.title}`);
     } else if (c.slug === "now") {
       label.title = "Sunrise in the morning, sunset in the evening, the night sky at night, and the season in between";
       label.append(box, "🕰 Right now ", Object.assign(document.createElement("small"), { textContent: "(time of day & season)" }));
@@ -1631,7 +1746,15 @@ function setEditingTopics(on) {
 }
 function removeTopic(slug) {
   if (PERMANENT.includes(slug)) return;
-  settings.removed = [...new Set([...(settings.removed || []), slug])];
+  const words = searchWords(slug);
+  if (words != null) {
+    // Your own searches leave the list for good; type them again to add back.
+    settings.searches = settings.searches.filter((w) => w !== words);
+    saveSearchPhotos();
+    addSearchCategories();
+  } else {
+    settings.removed = [...new Set([...(settings.removed || []), slug])];
+  }
   const wasOn = settings.topics.includes(slug);
   settings.topics = settings.topics.filter((s) => s !== slug);
   saveSettings();
@@ -1662,6 +1785,7 @@ function start() {
 
 await loadCatalogue();
 addFavoritesCategory();
+addSearchCategories();
 applyFilter();
 updateClock();
 setPlayButton();
@@ -1679,4 +1803,5 @@ if (firstVisit) {
 } else {
   start();
 }
+refreshSearches();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

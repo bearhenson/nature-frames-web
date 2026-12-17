@@ -1,0 +1,20 @@
+# The search Worker for "your own categories" (see worker/search.js).
+# Deploy from the repository folder:  npx wrangler deploy --config worker/wrangler.toml
+# The key goes in once, as a secret:   npx wrangler secret put UNSPLASH_ACCESS_KEY --config worker/wrangler.toml
+name = "nature-frames-search"
+main = "search.js"
+compatibility_date = "2026-12-01"
+
+# Each visitor may start at most 3 new searches a minute (Cloudflare's
+# built-in rate limiting, free; namespace_id is any number of our choosing).
+[[ratelimits]]
+name = "PER_VISITOR"
+namespace_id = "1701"
+simple = { limit = 3, period = 60 }
+
+# Where each word's photos are kept for 6 hours, and the hour's Unsplash
+# allowance. Make it once with:  npx wrangler kv namespace create SEARCHES
+# and paste the id it prints here.
+[[kv_namespaces]]
+binding = "SEARCHES"
+id = "PASTE-THE-ID-HERE"

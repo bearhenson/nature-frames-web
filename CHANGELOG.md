@@ -5,6 +5,7 @@ Changes visitors can see, newest first. The site goes live from `main` with no v
 ## 2026-12-17
 
 ### Added
+- A check on pull requests that flags code changes without a CHANGELOG line (add the `no changelog` label for changes nobody will notice).
 - Your own categories, like the Mac app: type any word in Settings and its photos come from the search Worker.
 
 ### Changed

@@ -42,7 +42,7 @@ const FILTERS = {
 
 const defaults = {
   seconds: 15, awakeMinutes: 10, topics: ["nature"], transition: "crossFade", filter: "original", clock: "off", night: "off",
-  zen: false, zenSound: "ocean", zenVolume: 0.5,
+  zen: false, zenSound: "ocean", zenVolume: 0.5, soundAlways: false, // soundAlways: the sound plays outside Zen mode too
   weather: "off", weatherPlace: null, fahrenheit: null,
   sleep: false, sleepFrom: "22:00", sleepTo: "07:00",
   removed: [],
@@ -619,6 +619,17 @@ function photoSeconds() { return settings.zen ? Math.max(30, settings.seconds) :
 function schedule(seconds = photoSeconds()) {
   clearTimeout(timer);
   if (!paused && !sleeping) timer = setTimeout(() => advance(), seconds * 1000);
+  runRing(paused || sleeping ? 0 : seconds);
+}
+// The ring around Pause / Play fills up until the next photo, so it's plain
+// that the slideshow is carrying on.
+let ringAnim = null;
+function runRing(seconds) {
+  ringAnim?.cancel();
+  ringAnim = null;
+  if (!seconds) return;
+  ringAnim = document.querySelector("#playpause .ring circle")
+    .animate([{ strokeDashoffset: 232.5 }, { strokeDashoffset: 0 }], { duration: seconds * 1000, fill: "forwards" });
 }
 
 async function advance(opts = {}) {
@@ -927,7 +938,7 @@ function buildSettings() {
 
   // Zen mode
   $("zen").checked = settings.zen;
-  $("zen").onchange = () => { settings.zen = $("zen").checked; saveSettings(); zenChanged(); topicsChanged(); };
+  $("zen").onchange = () => { settings.zen = $("zen").checked; saveSettings(); zenChanged(); topicsChanged(); updateTopicsSummary(); };
   const zs = $("zen-sound");
   zs.innerHTML = ZEN_SOUNDS.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
   zs.value = settings.zenSound;
@@ -935,6 +946,8 @@ function buildSettings() {
   const zv = $("zen-volume");
   zv.value = settings.zenVolume;
   zv.oninput = () => { settings.zenVolume = Number(zv.value); saveSettings(); updateZenSound(); };
+  $("sound-always").checked = settings.soundAlways;
+  $("sound-always").onchange = () => { settings.soundAlways = $("sound-always").checked; saveSettings(); zenChanged(); };
 
   // Weather
   buildWeatherSettings();
@@ -959,7 +972,8 @@ function buildSettings() {
   $("unhide").onclick = unhideAll;
 
   // Edit list
-  $("edit-topics").onclick = () => setEditingTopics(!editingTopics);
+  $("edit-topics").onclick = () => { setEditingTopics(!editingTopics); if (editingTopics) setTopicsOpen(true); };
+  $("topics-toggle").onclick = () => setTopicsOpen($("topics-body").hidden);
   $("restore-topics").onclick = () => { settings.removed = []; saveSettings(); buildTopics(); };
 
   // Your own categories
@@ -988,23 +1002,25 @@ function buildTopics() {
     box.type = "checkbox";
     box.dataset.slug = c.slug;
     box.checked = settings.topics.includes(c.slug);
+    box.dataset.title = c.slug === "favorites" ? "♥ Favorites" : c.slug === "now" ? "Right now" : c.title;
     box.onchange = () => {
       settings.topics = [...topics.querySelectorAll("input")].filter((b) => b.checked).map((b) => b.dataset.slug);
       saveSettings();
       topicsChanged();
+      updateTopicsSummary();
       refreshSearches(); // a search ticked again may need photos
     };
     if (c.slug === "favorites") {
       label.id = "favorites-label";
-      label.append(box, "♥ Favorites ", Object.assign(document.createElement("small"), { id: "favorites-count" }));
+      label.append(box, span("♥ Favorites ", Object.assign(document.createElement("small"), { id: "favorites-count" })));
     } else if (c.search) {
       label.title = `Photos found on Unsplash for “${c.title}”`;
-      label.append(box, `🔍 ${c.title}`);
+      label.append(box, span(`🔍 ${c.title}`));
     } else if (c.slug === "now") {
       label.title = "Sunrise in the morning, sunset in the evening, the night sky at night, and the season in between";
-      label.append(box, "🕰 Right now ", Object.assign(document.createElement("small"), { textContent: "(time of day & season)" }));
+      label.append(box, span("🕰 Right now ", Object.assign(document.createElement("small"), { textContent: "(time of day & season)" })));
     } else {
-      label.append(box, c.title);
+      label.append(box, span(c.title));
     }
     if (removed.includes(c.slug)) continue;
     // Editing: a ⊖ to take the category off the list (not Favorites or NASA's own).
@@ -1022,6 +1038,52 @@ function buildTopics() {
   }
   updateFavoritesLabel();
   updateRestoreButton();
+  updateTopicsSummary();
+}
+
+function span(...parts) {
+  const s = document.createElement("span");
+  s.append(...parts);
+  return s;
+}
+
+// Settings in four tabs: Photos, Zen & Sound, Screen, Favorites.
+const TABS = ["photos", "sound", "screen", "favorites"];
+function showTab(name, focus = false) {
+  for (const t of TABS) {
+    const on = t === name;
+    $(`tab-${t}`).setAttribute("aria-selected", on);
+    $(`tab-${t}`).tabIndex = on ? 0 : -1;
+    $(`pane-${t}`).hidden = !on;
+  }
+  document.querySelector(".panel-body").scrollTop = 0;
+  if (focus) $(`tab-${name}`).focus();
+}
+TABS.forEach((t, i) => {
+  $(`tab-${t}`).onclick = () => showTab(t);
+  // ← and → move between the tabs, as in other tab bars.
+  $(`tab-${t}`).onkeydown = (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    e.stopPropagation();
+    showTab(TABS[(i + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length], true);
+  };
+});
+
+// Categories stay folded to one line, which says what's chosen, until opened.
+function setTopicsOpen(open) {
+  $("topics-body").hidden = !open;
+  $("topics-toggle").setAttribute("aria-expanded", open);
+  if (!open && editingTopics) setEditingTopics(false);
+}
+function updateTopicsSummary() {
+  const chosen = [...$("topics").querySelectorAll("input:checked")].map((b) => b.dataset.title);
+  let text;
+  if (settings.zen) text = "Zen mode's calming photos";
+  else if (!chosen.length) text = "All categories";
+  else if (chosen.length <= 2) text = chosen.join(", ");
+  else text = `${chosen.slice(0, 2).join(", ")} and ${chosen.length - 2} more`;
+  $("topics-summary").textContent = `· ${text}`;
 }
 
 // The optional clock (Settings › Clock), set to the minute.
@@ -1048,6 +1110,22 @@ function updateFavoritesLabel() {
 
 function segmented(el, items, key, changed) {
   el.replaceChildren();
+  // On phones the bar shows as a one-line menu instead (styles.css), kept in step.
+  let menu = null;
+  if (el.closest(".setting.inline") && !el.classList.contains("units")) {
+    menu = el.nextElementSibling?.classList.contains("seg-select") ? el.nextElementSibling : document.createElement("select");
+    menu.className = "seg-select";
+    menu.setAttribute("aria-label", el.closest(".setting").querySelector("h3").firstChild.textContent.trim());
+    menu.innerHTML = items.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
+    menu.value = settings[key];
+    menu.onchange = () => {
+      settings[key] = menu.value;
+      saveSettings();
+      el.querySelectorAll("button").forEach((x, i) => x.setAttribute("aria-pressed", items[i][0] === menu.value));
+      changed();
+    };
+    el.after(menu);
+  }
   for (const [value, text] of items) {
     const b = document.createElement("button");
     b.type = "button";
@@ -1057,6 +1135,7 @@ function segmented(el, items, key, changed) {
       settings[key] = value;
       saveSettings();
       el.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      if (menu) menu.value = value;
       changed();
     };
     el.append(b);
@@ -1311,10 +1390,26 @@ function setPlayButton() {
   b.setAttribute("aria-label", paused ? "Play" : "Pause");
   b.title = paused ? (touch ? "Play" : "Play (Space)") : (touch ? "Pause" : "Pause (Space)");
 }
+// "Paused" or "Playing" under the button for a moment, as in the Mac app.
+function showBadge(text) {
+  const b = $("badge");
+  b.textContent = text;
+  b.getAnimations().forEach((a) => a.cancel());
+  b.animate([
+    { opacity: 0, transform: "translateX(-50%) scale(0.85)" },
+    { opacity: 1, transform: "translateX(-50%) scale(1.05)", offset: 0.12 },
+    { opacity: 1, transform: "translateX(-50%) scale(1)", offset: 0.2 },
+    { opacity: 1, transform: "translateX(-50%) scale(1)", offset: 0.75 },
+    { opacity: 0, transform: "translateX(-50%) scale(0.96)" },
+  ], { duration: 1600, easing: "ease-out" });
+}
+$("paused-pill").textContent = `❚❚  Paused · ${touch ? "tap ▶ to play" : "Space to play"}`;
 function pause() {
   if (paused || !current) return;
   paused = true;
   clearTimeout(timer);
+  runRing(0);
+  showBadge("❚❚  Paused");
   stage.querySelectorAll(".slide img").forEach((img) => img.getAnimations().forEach((a) => a.pause()));
   document.body.classList.add("paused");
   setPlayButton();
@@ -1325,6 +1420,7 @@ function play() {
   paused = false;
   document.body.classList.remove("paused");
   setPlayButton();
+  showBadge("▶  Playing");
   stage.querySelectorAll(".slide img").forEach((img) => img.getAnimations().forEach((a) => a.play()));
   keepAwake();
   schedule();
@@ -1462,7 +1558,7 @@ function unhideAll() {
 }
 function escapeHTML(t) { return String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`); }
 
-// --- ‹ and › at the edges of the screen ----------------------------------
+// --- ‹ and › either side of Pause / Play ----------------------------------
 
 function updateEdges() { $("prev").disabled = !history.length; }
 
@@ -1545,7 +1641,7 @@ function zenSuits(hex) {
 // engine is asked to start right inside that click, tap or key (no waiting
 // first), or Safari and Chrome keep it silent.
 let audio = null, audioCtx = null, audioReady = null, audioStop = null, audioWaiting = false;
-function zenSoundWanted() { return settings.zen && settings.zenSound !== "off" && !sleeping; }
+function zenSoundWanted() { return (settings.zen || settings.soundAlways) && settings.zenSound !== "off" && !sleeping; }
 /** The sound engine, set up once (null where the browser can't). */
 function ensureAudio() {
   audioReady ??= (async () => {
@@ -1588,7 +1684,7 @@ async function updateZenSound() {
   // Still silent a moment later: the browser is waiting for a click, tap or key.
   await new Promise((r) => setTimeout(r, 400));
   if (audioWaiting && zenSoundWanted() && a.ctx.state !== "running" && !settingsOpen())
-    note(touch ? "Zen mode · tap for sound" : "Zen mode · click or press a key for sound", 6);
+    note(`${settings.zen ? "Zen mode · " : ""}${touch ? "tap for sound" : "click or press a key for sound"}`, 6);
 }
 // Any click, tap or key lets a waiting sound start.
 for (const type of ["pointerdown", "pointerup", "click", "keydown", "touchend"]) {
@@ -1596,7 +1692,7 @@ for (const type of ["pointerdown", "pointerup", "click", "keydown", "touchend"])
 }
 function zenChanged() {
   document.body.classList.toggle("zen", settings.zen);
-  $("zen-sound-row").classList.toggle("off", !settings.zen);
+  $("zen-sound-row").classList.toggle("off", !settings.zen && !settings.soundAlways);
   $("zen-topics-note").hidden = !settings.zen;
   $("seconds-label").textContent = settings.zen && settings.seconds < 30 ? "30 seconds · Zen" : durationTitle(settings.seconds);
   updateZenSound();
@@ -1838,6 +1934,7 @@ if (firstVisit) {
   // First visit: choose categories first.
   $("welcome").hidden = false;
   $("done").textContent = "Start";
+  setTopicsOpen(true); // the first thing to choose
   saveSettings();
   openSettings();
 } else {

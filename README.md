@@ -74,7 +74,7 @@ The Mac app opens on its own when the Mac is idle. This web version is a page yo
 - **Move them between devices and the Mac app:** in Settings, **Export ♥ Favorites** downloads *Pale Blue Favorites.json*; **Import ♥ Favorites…** adds the photos from such a file, made by another browser or by the Mac app (Settings › Export ♥ Favorites there). Only photos you don't have yet are added, so importing twice is harmless.
 
 ### Download
-- The ⤓ button (below the ⚙︎ gear) downloads the full-size photo through **Unsplash's own download link**, which credits the photographer.
+- The ⤓ button (below the ⚙︎ gear) downloads the full-size photo through **Unsplash's own download link**, which credits the photographer. It also **reports the download to Unsplash** through the search Worker (the photo's `download_location`, as Unsplash's guidelines ask), so it counts for the photographer: one Unsplash request per download.
 - It also offers a **credits note** (Markdown): the photo's title, the Unsplash credit, and links to the photo and related images, the photographer, more in the same category, where it was taken, and the Unsplash License.
 
 ### Settings (the ⚙︎ gear)
@@ -117,13 +117,15 @@ The builder fetches them every 3 hours like the rest: three requests a run, none
 Visitors never call the Unsplash API and the access key never reaches a browser.
 1. Every 3 hours a GitHub Action ([`.github/workflows/publish.yml`](.github/workflows/publish.yml)) runs [`scripts/build-catalogue.mjs`](scripts/build-catalogue.mjs). It fetches 30 fresh photos per category (one Unsplash request each, about 21 in all; NASA (NASA sites) comes from NASA), plus two of the seven "Right now" searches and two of the six Zen mode searches in turn, and merges them with the list already on the site, keeping up to 120 per category. A push to `main` (a code change, such as a merged pull request) only republishes the list already on the site with the new code, with no API requests, so merging several changes in a row doesn't use up the hour's allowance. It also looks up the time zone of each new photo's map position with Open-Meteo (free, no key, not Unsplash), for the "local time there" line.
 2. The Action publishes `site/` plus that list (`data/catalogue.json`) to GitHub Pages.
-3. The page reads the list and loads the images straight from Unsplash (hotlinked, as Unsplash asks), which doesn't count against the API limit. So any number of visitors costs no API requests.
+3. The page reads the list and loads the images straight from Unsplash (hotlinked, as Unsplash asks), which doesn't count against the API limit. So any number of visitors costs no API requests; only a download costs one (see the Worker below).
 4. The same list also feeds [Photo Match](https://github.com/bearhenson/photo-match), a memory game whose NASA and Zen games use the NASA and Zen mode photos. It only reads the list and loads the images, so it costs no API requests either.
 
 The access key is stored as the repository secret `UNSPLASH_ACCESS_KEY`, and NASA's key as `NASA_API_KEY`.
 
 ## Your own categories: the search Worker
 A word someone types in Settings can't wait for the 3-hourly list, so it's searched at that moment by a small [Cloudflare Worker](https://developers.cloudflare.com/workers/) ([`worker/search.js`](worker/search.js)): the page asks it for "lighthouses", and it asks Unsplash (`/photos/random?query=lighthouses`, 30 photos) with the key, which lives only in the Worker's own secrets. Photos come back in the same form as the photo list, with time zones from Open-Meteo, and Unsplash+ photos left out. It's free on Cloudflare's free plan.
+
+The same Worker **reports downloads**: when someone presses ⤓, the page asks it (`/download?id=`) to call the photo's `download_location` on Unsplash, which the guidelines require and which needs the key. That's one Unsplash request per download, at most 3 a minute per visitor.
 
 It guards the shared limit of 50 Unsplash requests an hour:
 - **Each word is searched at most once every 6 hours**, however many people ask; the answer is kept in Workers KV.

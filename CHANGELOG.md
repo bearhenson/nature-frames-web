@@ -9,6 +9,7 @@ Changes visitors can see, newest first. The site goes live from `main` with no v
 - Your own categories, like the Mac app: type any word in Settings and its photos come from the search Worker.
 
 ### Changed
+- Downloads are reported to Unsplash, so they count for the photographer, as Unsplash's guidelines ask.
 - Renamed from Nature Frames · Web to Pale Blue · Web, with the new logo, icons and brand guidelines, at a new address. Settings and Favorites carry over.
 - Typed words say when they're waiting and retry.
 

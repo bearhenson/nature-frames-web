@@ -2,6 +2,16 @@
 
 Changes visitors can see, newest first. The site goes live from `main` with no version numbers, so entries are grouped by the day they shipped, in the [Keep a Changelog](https://keepachangelog.com) style. When you ship a change visitors will notice, add a line under today's date (start the section if it isn't there).
 
+## 2026-12-18
+
+### Added
+- Pausing and playing are plain to see: a "Paused" or "Playing" badge, a "Paused" pill in the corner while paused, and a ring around the button that fills up until the next photo.
+- Zen mode's sounds can play outside Zen mode (Settings › Sound).
+
+### Changed
+- ‹ and › sit beside the Pause button in the middle instead of at the screen edges.
+- Settings: the categories fold to one line saying what's chosen, so the panel is shorter on small screens.
+
 ## 2026-12-17
 
 ### Added

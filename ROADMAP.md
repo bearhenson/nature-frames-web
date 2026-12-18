@@ -13,6 +13,8 @@
 - [x] Pause/play: a Pause button with the options; they stay while paused, and fade when Play is chosen
 - [x] Touch gestures: swipe that follows the finger, tap for options, double-tap to favorite, press and hold for Settings, first-visit gesture guide
 - [x] Tuned for iPhone, iPad and MacBook Air in portrait and landscape: safe areas, compact layouts, panning wide photos on tall screens, Home Screen full-screen app, faster first photo and background loading of the next
+- [x] Clearer pause and play (badge, Paused pill, countdown ring), ‹ › beside Pause, Zen sounds outside Zen mode, folded categories in Settings (December 2026; Mac app to follow)
+- [ ] Settings that work well on small screens (iPad mini in landscape and iPhone mini in portrait first)
 
 ## Milestone 2: parity with the Mac app (done, December 2026)
 Everything the Mac app does that makes sense on a web page. See "Parity" below for what stays different and why.

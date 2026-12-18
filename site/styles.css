@@ -328,6 +328,34 @@ body:has(#fsinfo:not([hidden])) #playpause { opacity: 0; pointer-events: none; }
 #playpause:active { transform: scale(0.94); }
 #playpause svg { width: 30px; height: 30px; fill: currentColor; stroke: none; }
 #playpause .i-play { display: none; margin-left: 4px; }
+/* The ring: fills up until the next photo while playing (app.js animates it). */
+#playpause .ring {
+  position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px);
+  transform: rotate(-90deg); fill: none; stroke: none; pointer-events: none;
+}
+#playpause .ring circle {
+  fill: none; stroke: rgba(255,255,255,0.85); stroke-width: 2.5; stroke-linecap: round;
+  stroke-dasharray: 232.5; stroke-dashoffset: 232.5; transition: opacity 0.3s;
+}
+#playpause.is-paused .ring circle { opacity: 0; }
+
+/* "Paused" / "Playing": a short badge just above the button (below it, on a
+   phone in portrait, it would cover the credit). */
+#badge {
+  position: fixed; left: 50%; bottom: calc(50% + 52px); transform: translateX(-50%);
+  padding: 7px 16px; border-radius: 999px; font-size: 15px; font-weight: 600; letter-spacing: 0.02em;
+  background: rgba(20, 24, 30, 0.5); border: 1px solid rgba(255,255,255,0.22);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+  opacity: 0; pointer-events: none; white-space: nowrap;
+}
+/* The small "Paused" pill: top-left corner, for as long as the slideshow is paused. */
+#paused-pill {
+  position: fixed; top: max(28px, calc(env(safe-area-inset-top) + 12px)); left: max(32px, calc(env(safe-area-inset-left) + 16px));
+  font-size: 13px; padding: 7px 14px; border-radius: 999px; pointer-events: none;
+  opacity: 0; transition: opacity 0.4s var(--ease);
+}
+body.paused #paused-pill { opacity: 0.95; }
+body:has(#settings:not([hidden])) #paused-pill, body.sleeping #paused-pill { opacity: 0; }
 #playpause.is-paused .i-play { display: block; }
 #playpause.is-paused .i-pause { display: none; }
 
@@ -365,16 +393,17 @@ body:has(#fsinfo:not([hidden])) #playpause { opacity: 0; pointer-events: none; }
   #credit { margin-bottom: var(--corner-lift, 0px); }
 }
 
-/* --- ‹ and › at the edges, shown with the other controls ------------------- */
+/* --- ‹ and ›, either side of Pause / Play, shown with the other controls ---- */
 .edge {
-  position: fixed; top: 50%; width: 46px; height: 46px; margin-top: -23px; border-radius: 50%;
+  position: fixed; top: 50%; left: 50%; width: 50px; height: 50px; margin-top: -25px; border-radius: 50%;
   display: grid; place-items: center; cursor: pointer; font-size: 22px;
   background: var(--glass); border: 1px solid var(--line);
   -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
   opacity: 0; pointer-events: none; transition: opacity 0.4s var(--ease), background 0.2s;
 }
-#prev { left: max(18px, calc(env(safe-area-inset-left) + 10px)); }
-#next { right: max(18px, calc(env(safe-area-inset-right) + 10px)); }
+/* 38px is half the Pause button, then a 22px gap, then the 50px button. */
+#prev { margin-left: calc(-38px - 22px - 50px); }
+#next { margin-left: calc(38px + 22px); }
 body.controls .edge { opacity: 0.9; pointer-events: auto; }
 body.controls .edge:disabled { opacity: 0.3; cursor: default; }
 .edge:hover:not(:disabled) { background: rgba(255,255,255,0.22); }
@@ -448,7 +477,24 @@ body.controls #sleep { opacity: 1; pointer-events: auto; }
 .zen-sound { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
 .zen-sound.off { opacity: 0.45; }
 .zen-sound input[type=range] { flex: 1; max-width: 220px; accent-color: var(--blue); }
+.sound-always { margin-top: 10px; }
 .zen-note { font-size: 13px; opacity: 0.75; margin: -2px 0 10px; }
+/* Categories, folded to one line until opened. */
+.panel h3.fold-head { display: flex; align-items: center; gap: 4px; }
+.fold-head .link-button { white-space: nowrap; }
+.fold {
+  display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; text-align: left;
+  background: none; border: 0; padding: 4px 0; margin: -4px 0; cursor: pointer; font-weight: 600;
+}
+.fold svg { flex: 0 0 auto; font-size: 13px; transition: transform 0.2s var(--ease); stroke-width: 2.4; }
+.fold[aria-expanded="true"] svg { transform: rotate(90deg); }
+.fold-summary {
+  font-weight: 400; opacity: 0.6; font-size: 12.5px; min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.fold[aria-expanded="true"] .fold-summary { display: none; }
+#topics-body[hidden] { display: none; }
+.topics-help { margin: 0 0 10px; font-size: 12.5px; opacity: 0.6; }
 .zen-note[hidden] { display: none; }
 .link-button {
   background: none; border: 0; padding: 0; margin-left: 10px; cursor: pointer;

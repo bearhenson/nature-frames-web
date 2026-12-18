@@ -25,7 +25,7 @@ The Mac app opens on its own when the Mac is idle. This web version is a page yo
 - **Full screen** with the ⤢ button or the **F** key. **Esc** leaves full screen.
 - Moving the mouse (or tapping) shows the controls and link buttons for a few seconds: **More by** the photographer, **This photo & related images**, and **More … photos** in the same category. Links open in a new tab, so the slideshow keeps playing.
 - **Click the photo** to hide the controls straight away: the credit, links and buttons fade a little faster than on their own. A small nudge of the mouse right after doesn't bring them back; a real move or another click does.
-- **‹ and ›** at the left and right edges show with the other controls: previous and next photo. ‹ is dimmed when there's no earlier photo to go back to.
+- **‹ and ›** sit either side of the Pause button in the middle of the screen, and show with the other controls: previous and next photo. ‹ is dimmed when there's no earlier photo to go back to.
 - **Keeps the screen awake** for as long as you choose after your last mouse move or tap (5 minutes to 4 hours, or while the page is open), then lets it sleep as usual. Uses the browser's Screen Wake Lock, where available.
 
 ### iPhone, iPad and Mac
@@ -35,12 +35,12 @@ The Mac app opens on its own when the Mac is idle. This web version is a page yo
 
 ### Touch (iPhone and iPad)
 - **Swipe left**: next photo. **Swipe right**: previous photo. The photo follows your finger, and the next or previous one slides in beside it, as in the Photos app. Let go partway to stay on the current photo; a quick flick is enough.
-- **Tap**: show or hide the options: a **Pause** button in the middle, ‹ › at the edges, the credit and links, Settings, download, ♥ and 👎.
+- **Tap**: show or hide the options: a **Pause** button in the middle with ‹ › beside it, the credit and links, Settings, download, ♥ and 👎.
 - **Double-tap**: add the photo to **Favorites** (a heart pops where you tapped).
 - **Press and hold**: open Settings.
 
 ### Keyboard and mouse
-- **← and →** (or the **‹ ›** buttons at the edges): previous and next photo (← goes back through the last 12).
+- **← and →** (or the **‹ ›** buttons beside Pause): previous and next photo (← goes back through the last 12).
 - **Space**: pause or play. **Double-click**: add the photo to Favorites. **L**: add the photo to Favorites, or remove it.
 - **F**: full screen. **Esc**: leave full screen, or close Settings.
 - **Click the photo**: hide the controls (or show them).
@@ -49,7 +49,7 @@ The Mac app opens on its own when the Mac is idle. This web version is a page yo
 - **A calmer slideshow, chosen from the research on what soothes people** (Settings › Zen mode, off at first). Tick it and the slideshow switches straight away to:
   - **Calming photos**: calm lakes, misty forests, ocean shores, waterfalls, green meadows and mountain valleys. Scenes with water, greenery and wide views are the ones studies find most restful. Photos that are very dark or a loud red or magenta on average are skipped, using the colour Unsplash already sends. These six take the place of your chosen categories while Zen mode is on, and the credit reads "Zen · Calm lake" and so on.
   - **A slower pace**: each photo stays at least 30 seconds, always with a slow 4-second cross-fade and a gentler drift.
-  - **Calming sound**, if you like: **Ocean waves** (at first), **Gentle rain**, **Birdsong**, **Soft tones** or **Lo-fi beats**, or **No sound**, with a volume slider. The waves roll in about six times a minute, the pace of slow, calming breathing; the soft tones are a few slow notes over a low drone that swells and fades at that same pace. Birdsong is birds calling every few seconds, near and far (chirps, whistles and trills), over a soft breeze. Lo-fi beats is a slow, lazy beat with warm electric-piano chords, a round bass and a little vinyl crackle. All of them are composed by the page as it plays, the same as the Mac app's. The sound fades in gently and stays quiet while the slideshow sleeps overnight.
+  - **Calming sound**, if you like (Settings › Sound, which can also play outside Zen mode): **Ocean waves** (at first), **Gentle rain**, **Birdsong**, **Soft tones** or **Lo-fi beats**, or **No sound**, with a volume slider. The waves roll in about six times a minute, the pace of slow, calming breathing; the soft tones are a few slow notes over a low drone that swells and fades at that same pace. Birdsong is birds calling every few seconds, near and far (chirps, whistles and trills), over a soft breeze. Lo-fi beats is a slow, lazy beat with warm electric-piano chords, a round bass and a little vinyl crackle. All of them are composed by the page as it plays, the same as the Mac app's. The sound fades in gently and stays quiet while the slideshow sleeps overnight.
 - **The sound is made in your browser as it plays**, the same sounds as the Mac app, so there are no recordings or music to license and nothing is downloaded or streamed. Browsers only start sound after a click, tap or key, so when the page opens in Zen mode a note says "click for sound" (or "tap for sound").
 - On iPhone and iPad, the ring/silent switch mutes web sound: turn it to ring to hear it.
 - **Why these choices?** The research behind each one, in plain language with sources, is in the Mac app's [Zen mode: what the research says calms us](https://github.com/bearhenson/pale-blue/blob/main/docs/zen-mode-research.md).
@@ -62,8 +62,9 @@ The Mac app opens on its own when the Mac is idle. This web version is a page yo
 - Changed your mind? Settings › **Hidden with 👎** shows how many photos and photographers are hidden (hover to see the names), with a **Show them again** button.
 
 ### Pause and play
-- Tap the photo (or press **Space** on a Mac) and choose **Pause** in the middle of the screen. The photo stops moving, and the options **stay on screen** while paused; you can still swipe or use ← → to look around.
-- Choose **Play** (the same button): the slideshow carries on and everything fades away.
+- Tap the photo (or press **Space** on a Mac) and choose **Pause** in the middle of the screen. A **❚❚ Paused** badge pops up above the button, and a small **Paused** pill stays in the top-left corner for as long as it's paused, as in the Mac app. The photo stops moving, and the options **stay on screen** while paused; you can still swipe or use ← → to look around.
+- Choose **Play** (the same button): a **▶ Playing** badge shows, the slideshow carries on and everything fades away.
+- **While it plays, a thin ring around the Pause button fills up** until the next photo, so it's plain the slideshow is moving on. The ring goes away while paused.
 
 ### Favorites (♥)
 - **Double-tap** a photo (or **double-click** on a Mac) to add it to your **Favorites**; a heart pops where you tapped.
@@ -79,10 +80,11 @@ The Mac app opens on its own when the Mac is idle. This web version is a page yo
 
 ### Settings (the ⚙︎ gear)
 Saved in each visitor's own browser. The first visit opens Settings so you can pick categories.
-- **Zen mode**: tick it for calming photos at a slower pace, then pick a **sound** and its volume. See [Zen mode](#zen-mode).
+- **Zen mode**: tick it for calming photos at a slower pace. See [Zen mode](#zen-mode).
+- **Sound**: Zen mode's calming sounds (ocean waves, gentle rain, birdsong, soft tones, lo-fi beats, or no sound) and their volume. They play in Zen mode; tick **Play it outside Zen mode too** to hear them with any categories.
 - **Time on each photo**: 10, 15 or 20 seconds, then every 30 seconds up to 5 minutes, every minute up to 10, and every 5 minutes up to 30.
 - **Keep the screen awake**: as above.
-- **Categories**: Nature, Travel, Animals, **NASA (NASA sites)** (NASA's own imagery, straight from NASA: see [NASA](#nasa); Edit list can't remove it), **NASA (Unsplash)** (NASA's Unsplash account), Wallpapers, Architecture, Street Photography, People, Film, Textures and more. None checked shows them all.
+- **Categories**: folded to one line that says what's chosen (such as "♥ Favorites, Nature and 2 more"), so Settings stays short; tap it to open the list (it's open on the first visit, and **Edit list** opens it too). Nature, Travel, Animals, **NASA (NASA sites)** (NASA's own imagery, straight from NASA: see [NASA](#nasa); Edit list can't remove it), **NASA (Unsplash)** (NASA's Unsplash account), Wallpapers, Architecture, Street Photography, People, Film, Textures and more. None checked shows them all.
 - **Your own categories**: type any word below the categories, such as *lighthouses* or *foxes*, and press **Add** (or Return). It's ticked straight away and mixes in like any other category, with photos found on Unsplash for those words. The last 8 you added stay in the list (with a 🔍) to tick or untick later, shown with capitals like the other categories (*lighthouses* shows as Lighthouses), however you typed them. Each one's photos are kept in your browser and topped up every 6 hours while it's ticked. If Unsplash is busy when you add a word (its hourly limit), the word stays ticked, a short note says it's still finding photos, and it tries again every 5 minutes; your other categories (or all of them, if none else is ticked) show until then. See [Your own categories](#your-own-categories-the-search-worker) for how the search works.
 - **Fewer categories to choose from**: click **Edit list** beside Categories, then the red ⊖ next to any category you never use. It leaves the list (and stops showing, if it was ticked), and stays gone next time. **Bring back … removed** puts the built-in categories back; your own searches can be added again by typing them. ♥ Favorites always stays. Click **Done editing** to tick boxes again.
 - **🕰 Right now** (a category): photos that suit the moment: **sunrise** early in the morning (5 to 9), **sunset** in the evening (5 PM to 9 PM), **the night sky** at night, and **the season** the rest of the day (spring blossom, summer, autumn leaves, winter snow; flipped for visitors south of the equator, judged by their time zone). Tick it alone or mix it with others. Its photos come from seven extra searches in the photo list; each builder run refreshes two of them in turn, so it costs only about two more API requests every 3 hours.

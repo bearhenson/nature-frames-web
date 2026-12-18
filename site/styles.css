@@ -540,3 +540,57 @@ body.controls #sleep { opacity: 1; pointer-events: auto; }
   font: inherit; font-size: 14px; color: #fff; background: rgba(255,255,255,0.1); color-scheme: dark;
   border: 1px solid rgba(255,255,255,0.18); border-radius: 8px; padding: 5px 8px;
 }
+
+/* --- Settings in four tabs: each part fits a small screen ------------------
+   The heading and tabs stay at the top and Done at the bottom; only the
+   tab's own settings scroll. The panel keeps one height, so switching tabs
+   doesn't make it jump. */
+.panel {
+  display: flex; flex-direction: column; overflow: hidden;
+  height: min(700px, calc(100dvh - 32px));
+}
+.panel-head { flex: 0 0 auto; }
+.panel-body {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch; margin: 0 -10px; padding: 0 10px 8px;
+}
+.pane[hidden] { display: none; }
+.pane > h3:first-child, .pane > .setting:first-child h3 { margin-top: 18px; }
+.tabs {
+  display: flex; gap: 2px; margin-top: 16px; padding: 3px; border-radius: 11px;
+  background: rgba(255,255,255,0.08);
+}
+.tabs button {
+  flex: 1 1 0; min-width: 0; border: 0; background: none; cursor: pointer; white-space: nowrap;
+  padding: 7px 8px; border-radius: 8px; font-size: 14px; font-weight: 500; opacity: 0.8;
+}
+.tabs button:hover { opacity: 1; }
+.tabs button[aria-selected="true"] { background: rgba(255,255,255,0.2); opacity: 1; }
+.footer { flex: 0 0 auto; justify-content: flex-end; margin-top: 14px; }
+.pane .about { margin: 0; line-height: 1.5; }
+/* The one-line menus that stand in for button bars on phones (app.js). */
+.seg-select { display: none; }
+/* A category's note, such as "(time of day & season)", wraps under its name. */
+.grid label > span { min-width: 0; }
+
+/* Phones: a setting's name and its menu share one line, and the button bars
+   become one-line menus. */
+@media (max-width: 640px) {
+  .panel { height: calc(100dvh - 32px); }
+  .tabs { margin-top: 12px; }
+  .tabs button { font-size: 13px; padding: 8px 4px; }
+  .tabs .wide { display: none; }  /* "Zen" alone, so the four tabs fit */
+  .panel h3 small { display: block; margin: 2px 0 0; }
+  .setting.inline { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; }
+  .setting.inline h3 { margin: 0; flex: 1 1 auto; min-width: 0; }
+  .setting.inline .segmented:not(.units) { display: none; }
+  .setting.inline .seg-select, .setting.inline select { display: block; flex: 0 0 auto; max-width: 52%; }
+  .footer { flex-direction: row; justify-content: stretch; margin-top: 12px; }
+  .footer #done { flex: 1; }
+}
+/* Short screens (phones in landscape): the heading is smaller. */
+@media (max-height: 520px) {
+  .panel { height: calc(100dvh - 24px); }
+  .tabs { margin-top: 8px; }
+  .panel .welcome { display: none; }
+}

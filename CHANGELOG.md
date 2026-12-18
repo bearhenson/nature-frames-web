@@ -11,6 +11,7 @@ Changes visitors can see, newest first. The site goes live from `main` with no v
 ### Changed
 - ‹ and › sit beside the Pause button in the middle instead of at the screen edges.
 - Settings: the categories fold to one line saying what's chosen, so the panel is shorter on small screens.
+- Settings is split into four tabs (Photos, Zen & Sound, Screen, Favorites) with Done always in view; on phones, settings take one line each, with menus in place of rows of buttons.
 
 ## 2026-12-17
 

@@ -1012,15 +1012,15 @@ function buildTopics() {
     };
     if (c.slug === "favorites") {
       label.id = "favorites-label";
-      label.append(box, "♥ Favorites ", Object.assign(document.createElement("small"), { id: "favorites-count" }));
+      label.append(box, span("♥ Favorites ", Object.assign(document.createElement("small"), { id: "favorites-count" })));
     } else if (c.search) {
       label.title = `Photos found on Unsplash for “${c.title}”`;
-      label.append(box, `🔍 ${c.title}`);
+      label.append(box, span(`🔍 ${c.title}`));
     } else if (c.slug === "now") {
       label.title = "Sunrise in the morning, sunset in the evening, the night sky at night, and the season in between";
-      label.append(box, "🕰 Right now ", Object.assign(document.createElement("small"), { textContent: "(time of day & season)" }));
+      label.append(box, span("🕰 Right now ", Object.assign(document.createElement("small"), { textContent: "(time of day & season)" })));
     } else {
-      label.append(box, c.title);
+      label.append(box, span(c.title));
     }
     if (removed.includes(c.slug)) continue;
     // Editing: a ⊖ to take the category off the list (not Favorites or NASA's own).
@@ -1040,6 +1040,35 @@ function buildTopics() {
   updateRestoreButton();
   updateTopicsSummary();
 }
+
+function span(...parts) {
+  const s = document.createElement("span");
+  s.append(...parts);
+  return s;
+}
+
+// Settings in four tabs: Photos, Zen & Sound, Screen, Favorites.
+const TABS = ["photos", "sound", "screen", "favorites"];
+function showTab(name, focus = false) {
+  for (const t of TABS) {
+    const on = t === name;
+    $(`tab-${t}`).setAttribute("aria-selected", on);
+    $(`tab-${t}`).tabIndex = on ? 0 : -1;
+    $(`pane-${t}`).hidden = !on;
+  }
+  document.querySelector(".panel-body").scrollTop = 0;
+  if (focus) $(`tab-${name}`).focus();
+}
+TABS.forEach((t, i) => {
+  $(`tab-${t}`).onclick = () => showTab(t);
+  // ← and → move between the tabs, as in other tab bars.
+  $(`tab-${t}`).onkeydown = (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    e.stopPropagation();
+    showTab(TABS[(i + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length], true);
+  };
+});
 
 // Categories stay folded to one line, which says what's chosen, until opened.
 function setTopicsOpen(open) {
@@ -1081,6 +1110,22 @@ function updateFavoritesLabel() {
 
 function segmented(el, items, key, changed) {
   el.replaceChildren();
+  // On phones the bar shows as a one-line menu instead (styles.css), kept in step.
+  let menu = null;
+  if (el.closest(".setting.inline") && !el.classList.contains("units")) {
+    menu = el.nextElementSibling?.classList.contains("seg-select") ? el.nextElementSibling : document.createElement("select");
+    menu.className = "seg-select";
+    menu.setAttribute("aria-label", el.closest(".setting").querySelector("h3").firstChild.textContent.trim());
+    menu.innerHTML = items.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
+    menu.value = settings[key];
+    menu.onchange = () => {
+      settings[key] = menu.value;
+      saveSettings();
+      el.querySelectorAll("button").forEach((x, i) => x.setAttribute("aria-pressed", items[i][0] === menu.value));
+      changed();
+    };
+    el.after(menu);
+  }
   for (const [value, text] of items) {
     const b = document.createElement("button");
     b.type = "button";
@@ -1090,6 +1135,7 @@ function segmented(el, items, key, changed) {
       settings[key] = value;
       saveSettings();
       el.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      if (menu) menu.value = value;
       changed();
     };
     el.append(b);

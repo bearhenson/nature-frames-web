@@ -80,6 +80,9 @@ The Mac app opens on its own when the Mac is idle. This web version is a page yo
 
 ### Settings (the ⚙︎ gear)
 Saved in each visitor's own browser. The first visit opens Settings so you can pick categories.
+
+Settings has four tabs, so each part fits on a small screen: **Photos** (categories, time on each photo, transition, filter), **Zen & Sound**, **Screen** (keep awake, clock, weather, night mode, sleep overnight) and **Favorites** (export and import, hidden with 👎, credits). The heading, tabs and **Done** stay put while a tab scrolls. On phones, a setting's name and its menu share one line, and the rows of buttons (Transition, Filter, Clock, Weather) become one-line menus. Tested first on an iPad mini in landscape and an iPhone mini in portrait.
+
 - **Zen mode**: tick it for calming photos at a slower pace. See [Zen mode](#zen-mode).
 - **Sound**: Zen mode's calming sounds (ocean waves, gentle rain, birdsong, soft tones, lo-fi beats, or no sound) and their volume. They play in Zen mode; tick **Play it outside Zen mode too** to hear them with any categories.
 - **Time on each photo**: 10, 15 or 20 seconds, then every 30 seconds up to 5 minutes, every minute up to 10, and every 5 minutes up to 30.

@@ -5,6 +5,7 @@
 // Worker's secrets (UNSPLASH_ACCESS_KEY), never in the page.
 //
 //   GET /?q=lighthouses   ->   { query, photos: [...] }
+//   GET /download?id=abc  ->   { counted: true }   (the ⤓ button, see below)
 //
 // Unsplash's demo key allows 50 requests an hour, shared with the photo-list
 // builder and the Mac app, so this Worker spends as few as it can:
@@ -54,7 +55,10 @@ export default {
     if (request.method !== "GET") return reply({ error: "GET only" }, 405, origin);
     if (!allowed(origin)) return reply({ error: "This search is only for the Pale Blue website." }, 403, origin);
 
-    const words = cleanWords(new URL(request.url).searchParams.get("q"));
+    const url = new URL(request.url);
+    if (url.pathname === "/download") return countDownload(url.searchParams.get("id"), request, env, ctx, origin);
+
+    const words = cleanWords(url.searchParams.get("q"));
     if (!words) return reply({ error: "Type a word to search for." }, 400, origin);
 
     // The same word asked for in the last 6 hours: the kept answer, free.
@@ -81,11 +85,7 @@ export default {
     } catch {
       return reply({ error: "Unsplash didn't answer. Try again later." }, 502, origin);
     }
-    // Remember how many requests are left this hour (for the hour at most).
-    const left = r.headers.get("x-ratelimit-remaining") ?? (r.status === 403 || r.status === 429 ? "0" : null);
-    if (left != null) {
-      ctx.waitUntil(store.put(BUDGET_KEY, String(left), { expirationTtl: 3600 }));
-    }
+    rememberBudget(r, store, ctx);
     // Unsplash answers 404 when nothing matches the words.
     if (r.status === 404) return found(words, [], store, ctx, origin);
     if (r.status === 403 || r.status === 429) {
@@ -105,4 +105,36 @@ function found(words, photos, store, ctx, origin) {
   const body = { query: words, photos };
   ctx.waitUntil(store.put(`q:${words}`, JSON.stringify(body), { expirationTtl: KEEP_SECONDS }));
   return reply(body, 200, origin, { "x-from": "unsplash" });
+}
+
+/** Remember how many Unsplash requests are left this hour (for the hour at most). */
+function rememberBudget(r, store, ctx) {
+  const left = r.headers.get("x-ratelimit-remaining") ?? (r.status === 403 || r.status === 429 ? "0" : null);
+  if (left != null) ctx.waitUntil(store.put(BUDGET_KEY, String(left), { expirationTtl: 3600 }));
+}
+
+// The ⤓ button. Unsplash's guidelines ask apps to tell Unsplash about every
+// download by calling the photo's download_location
+// (api.unsplash.com/photos/{id}/download), which counts it for the
+// photographer. That call needs the key, so the page asks this Worker to make
+// it. One Unsplash request per download, never kept or reused; it goes ahead
+// even below MIN_REMAINING, since the guidelines require it and downloads are
+// rare. Each visitor can report at most 3 downloads a minute.
+async function countDownload(id, request, env, ctx, origin) {
+  if (!/^[A-Za-z0-9_-]{1,32}$/.test(id || "")) return reply({ error: "Which photo?" }, 400, origin);
+  const visitor = request.headers.get("cf-connecting-ip") || "unknown";
+  if (env.PER_VISITOR && !(await env.PER_VISITOR.limit({ key: `download:${visitor}` })).success) {
+    return reply({ error: "busy", why: "Too many downloads at once." }, 429, origin);
+  }
+  let r;
+  try {
+    r = await fetch(`https://api.unsplash.com/photos/${id}/download`, {
+      headers: { Authorization: `Client-ID ${env.UNSPLASH_ACCESS_KEY}`, "Accept-Version": "v1" },
+    });
+  } catch {
+    return reply({ error: "Unsplash didn't answer." }, 502, origin);
+  }
+  rememberBudget(r, env.SEARCHES, ctx);
+  if (!r.ok) return reply({ error: `Unsplash answered ${r.status}.` }, r.status === 404 ? 404 : 502, origin);
+  return reply({ counted: true }, 200, origin);
 }

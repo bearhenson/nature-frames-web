@@ -839,7 +839,7 @@ function toggleFullscreen() {
   }
 }
 
-// --- Download: Unsplash's own download link (it credits the photographer) --
+// --- Download: Unsplash's own download link, reported through the Worker ---
 
 function download() {
   if (!current) return;
@@ -853,6 +853,11 @@ function download() {
   document.body.append(a);
   a.click();
   a.remove();
+  // Unsplash asks to be told about each download (its download_location,
+  // which needs the key): the search Worker does that for us.
+  if (!nasa && SEARCH_URL) {
+    fetch(`${SEARCH_URL}download?${new URLSearchParams({ id: p.id })}`, { keepalive: true }).catch(() => {});
+  }
   const md = creditsNote(p, current.slug);
   const blob = URL.createObjectURL(new Blob([md], { type: "text/markdown" }));
   note(`${nasa ? "Opening the full-size image from NASA" : "Downloading from Unsplash"} · <a href="${blob}" download="${fileBase(p)}.md">Save the credits note</a>`, 8);

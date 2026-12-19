@@ -63,7 +63,7 @@ The Mac app opens on its own when the Mac is idle. This web version is a page yo
 - Changed your mind? Settings › **Hidden with 👎** shows how many photos and photographers are hidden (hover to see the names), with a **Show them again** button.
 
 ### Pause and play
-- Tap the photo (or press **Space** on a Mac) and choose **Pause** in the middle of the screen. A **❚❚ Paused** badge pops up above the button, and a small **Paused** pill stays in the top-left corner for as long as it's paused, as in the Mac app. The photo stops moving, and the options **stay on screen** while paused; you can still swipe or use ← → to look around.
+- Tap the photo (or press **Space** on a Mac) and choose **Pause** in the middle of the screen. A **❚❚ Paused** badge pops up above the button, and a small **Paused** pill stays in the top-left corner for as long as it's paused, as in the Mac app. The photo stops moving; the options fade away like any other time once you stop moving the mouse or tapping, and the pill shows it's still paused. You can still swipe or use ← → to look around.
 - Choose **Play** (the same button): a **▶ Playing** badge shows, the slideshow carries on and everything fades away.
 - **While it plays, a thin ring around the Pause button fills up** until the next photo, so it's plain the slideshow is moving on. The ring goes away while paused.
 

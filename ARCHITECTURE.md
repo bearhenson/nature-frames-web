@@ -21,7 +21,7 @@ Unsplash API <──── Cloudflare Worker pale-blue-search (KV: SEARCHES, 6 h
 
 | Part | Files | What it does |
 | --- | --- | --- |
-| Page | `site/index.html`, `site/styles.css`, `site/app.js` | The slideshow, credit and map, Settings (four tabs, with one-line menus on phones), Favorites, Not for me, weather, Zen mode, sleep, offline fallback |
+| Page | `site/index.html`, `site/styles.css`, `site/app.js` | The slideshow, credit and map, Settings (five tabs including About, with one-line menus on phones), Favorites, Not for me, weather, Zen mode, sleep, offline fallback |
 | Sound | `site/zen-sound.js` | Zen mode's sounds, an AudioWorklet port of the Mac app's `ZenSynth` |
 | Offline | `site/sw.js`, `site/manifest.webmanifest` | Keeps the page, the photo list and the last 100 photos; Home Screen app |
 | Builder | `scripts/build-catalogue.mjs`, `scripts/unsplash-photo.mjs` | 30 photos per category per run, NASA's three sources, time zones; merges with the live list and keeps 120 per category |

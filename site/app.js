@@ -1084,8 +1084,8 @@ function span(...parts) {
   return s;
 }
 
-// Settings in four tabs: Photos, Zen & Sound, Screen, Favorites.
-const TABS = ["photos", "sound", "screen", "favorites"];
+// Settings in five tabs: Photos, Zen & Sound, Screen, Favorites, About.
+const TABS = ["photos", "sound", "screen", "favorites", "about"];
 function showTab(name, focus = false) {
   for (const t of TABS) {
     const on = t === name;

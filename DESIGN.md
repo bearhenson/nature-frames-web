@@ -18,7 +18,7 @@ How the website looks and behaves on screen, as of 18 December 2026. The logo, c
 | Top right | The hint pill, ⤢ full screen, ⚙︎ Settings; below them ⤓ download, ♥ Favorites, 👎 Not for me |
 | Middle | ‹ previous, ❚❚ Pause / ▶ Play, › next, side by side. While playing, a thin white ring around Pause fills up until the next photo. "❚❚ Paused" or "▶ Playing" pops up just above it for a moment |
 | Bottom left | The credit: category, title (serif), byline, place, the small map and local time, the link pills |
-| Bottom right | Weather above the clock (both optional). In portrait the credit sits just above them |
+| Bottom right | Weather above the clock (both optional). They stay on, or fade away a chosen number of seconds after each new photo and come back with the controls. In portrait the credit sits just above them |
 
 There's no ✕: a web page is closed with the browser. All controls stay clear of the notch, rounded corners and home bar (`env(safe-area-inset-*)`).
 
@@ -34,7 +34,7 @@ A frosted panel in four tabs, so each part fits a small screen:
 | --- | --- |
 | Photos | Categories (folded to one line that says what's chosen; tap to open, with Edit list and Add your own), time on each photo, transition, filter |
 | Zen & Sound | Zen mode, its sound and volume, Play it outside Zen mode too ("Zen" on phones, so the tabs fit) |
-| Screen | Keep the screen awake, clock, weather, night mode, sleep overnight |
+| Screen | Keep the screen awake, clock, weather, fade the date, time and weather, night mode, sleep overnight |
 | Favorites | Export and Import ♥ Favorites, Hidden with 👎, credits |
 
 The heading, the tabs and Done stay put while a tab scrolls, and the panel keeps one height, so switching tabs doesn't make it jump. On the first visit Settings opens on Photos with the categories open, and Done reads Start.

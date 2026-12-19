@@ -44,6 +44,7 @@ const defaults = {
   seconds: 15, awakeMinutes: 10, topics: ["nature"], transition: "crossFade", filter: "original", clock: "off", night: "off",
   zen: false, zenSound: "ocean", zenVolume: 0.5, soundAlways: false, // soundAlways: the sound plays outside Zen mode too
   weather: "off", weatherPlace: null, fahrenheit: null,
+  cornerFade: false, cornerSeconds: 10, // fade the clock and weather this many seconds after each new photo
   sleep: false, sleepFrom: "22:00", sleepTo: "07:00",
   removed: [],
   searches: [], // your own categories, most recent first ("lighthouses")
@@ -544,6 +545,7 @@ async function show(item, { backward = false, ready = null, quick = false, swipe
   updateEdges();
   renderCredit();
   flashCredit();
+  flashCorner();
   busy = false;
   schedule();
   prepareNext();
@@ -734,6 +736,18 @@ function flashCredit() {
   document.body.classList.add("credit-on");
   clearTimeout(creditTimer);
   creditTimer = setTimeout(() => document.body.classList.remove("credit-on"), CREDIT_SECONDS * 1000);
+}
+
+// The clock and weather (bottom-right) can fade away too (Settings › Screen ›
+// Fade the date, time and weather): they show on each new photo, or with the
+// controls, then fade after the seconds chosen. Off, they stay on.
+let cornerTimer = null;
+const cornerSeconds = () => Math.min(600, Math.max(1, Math.round(Number(settings.cornerSeconds)) || defaults.cornerSeconds));
+function flashCorner() {
+  document.body.classList.toggle("corner-fade", !!settings.cornerFade);
+  document.body.classList.add("corner-on");
+  clearTimeout(cornerTimer);
+  if (settings.cornerFade) cornerTimer = setTimeout(() => document.body.classList.remove("corner-on"), cornerSeconds() * 1000);
 }
 
 // --- Controls: shown when the mouse moves, hidden when it rests -------------
@@ -952,6 +966,22 @@ function buildSettings() {
   // Weather
   buildWeatherSettings();
   $("weather-form").onsubmit = (e) => { e.preventDefault(); setWeatherPlace($("weather-place").value); };
+
+  // Fade the date, time and weather
+  $("corner-fade").checked = settings.cornerFade;
+  $("corner-seconds").value = cornerSeconds();
+  const cornerChanged = () => {
+    settings.cornerFade = $("corner-fade").checked;
+    settings.cornerSeconds = $("corner-seconds").value;
+    settings.cornerSeconds = cornerSeconds(); // a whole number from 1 to 600
+    $("corner-seconds").value = settings.cornerSeconds;
+    saveSettings();
+    flashCorner();
+  };
+  $("corner-fade").onchange = cornerChanged;
+  $("corner-seconds").onchange = cornerChanged;
+  // Typing a number turns fading on, as if the box were part of the tick.
+  $("corner-seconds").oninput = () => { if ($("corner-seconds").value) $("corner-fade").checked = true; };
 
   // Sleep overnight
   $("sleep-on").checked = settings.sleep;

@@ -372,7 +372,13 @@ body:has(#settings:not([hidden])) #paused-pill, body.sleeping #paused-pill { opa
   right: max(48px, 4vw, calc(env(safe-area-inset-right) + 20px));
   bottom: max(40px, 5vh, calc(env(safe-area-inset-bottom) + 20px));
   text-shadow: 0 1px 12px rgba(0,0,0,0.6); pointer-events: none;
+  transition: opacity 0.6s ease;
 }
+/* Settings › Fade the date, time and weather: shown on each new photo
+   (corner-on) or with the controls, then a slow fade away. */
+body.corner-fade #corner { opacity: 0; transition-duration: 2.4s; }
+body.corner-fade.corner-on #corner, body.corner-fade.controls #corner { opacity: 1; transition-duration: 0.6s; }
+body.corner-fade:not(.corner-on):not(.controls) #weather { pointer-events: none; }
 #corner #clock { position: static; }
 #weather {
   pointer-events: auto; cursor: pointer; background: none; border: 0; padding: 2px 0; text-decoration: none; -webkit-tap-highlight-color: transparent;
@@ -536,10 +542,11 @@ body.controls #sleep { opacity: 1; pointer-events: auto; }
 .weather-place .units { flex: 0 0 auto; }
 .weather-note { display: block; margin-top: 6px; opacity: 0.7; font-size: 12.5px; }
 .sleep-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: 14px; }
-.sleep-row input[type=time] {
+.sleep-row input[type=time], .fade-row input[type=number] {
   font: inherit; font-size: 14px; color: #fff; background: rgba(255,255,255,0.1); color-scheme: dark;
   border: 1px solid rgba(255,255,255,0.18); border-radius: 8px; padding: 5px 8px;
 }
+.fade-row input[type=number] { width: 4.5em; font-variant-numeric: tabular-nums; }
 
 /* --- Settings in four tabs: each part fits a small screen ------------------
    The heading and tabs stay at the top and Done at the bottom; only the

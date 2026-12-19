@@ -139,12 +139,13 @@
       <div class="panel-head">
         <h2 id="settings-title"><img class="logo" src="logo.svg" alt="" width="28" height="28"> Pale Blue <span class="web">Web</span></h2>
         <p class="welcome" id="welcome" hidden>Pick the categories you love, then press Start. Photos come from Unsplash and change on their own.</p>
-        <!-- Four tabs, so each part of Settings fits on a small screen -->
+        <!-- Five tabs, so each part of Settings fits on a small screen -->
         <div class="tabs" role="tablist" aria-label="Settings">
           <button type="button" role="tab" id="tab-photos" aria-controls="pane-photos" aria-selected="true">Photos</button>
           <button type="button" role="tab" id="tab-sound" aria-controls="pane-sound" aria-selected="false">Zen<span class="wide"> &amp; Sound</span></button>
           <button type="button" role="tab" id="tab-screen" aria-controls="pane-screen" aria-selected="false">Screen</button>
           <button type="button" role="tab" id="tab-favorites" aria-controls="pane-favorites" aria-selected="false">Favorites</button>
+          <button type="button" role="tab" id="tab-about" aria-controls="pane-about" aria-selected="false">About</button>
         </div>
       </div>
 
@@ -249,7 +250,7 @@
       </div>
       </section>
 
-      <!-- Favorites, hidden photos, and credits -->
+      <!-- Favorites and hidden photos -->
       <section class="pane" id="pane-favorites" role="tabpanel" aria-labelledby="tab-favorites" hidden>
       <h3>♥ Favorites <small>move them to the Mac app or another browser</small></h3>
       <div class="fav-transfer">
@@ -261,8 +262,23 @@
 
       <h3>Hidden with 👎 <small>photos and photographers you chose not to see</small></h3>
       <div class="hidden-row"><span id="hidden-summary"></span> <button type="button" id="unhide" hidden>Show them again</button></div>
+      </section>
 
-      <h3>About</h3>
+      <!-- About: why Pale Blue exists, and where the name comes from -->
+      <section class="pane about-pane" id="pane-about" role="tabpanel" aria-labelledby="tab-about" hidden>
+      <p class="tagline">The whole world, slowly.</p>
+      <p>Pale Blue is here to stir wonder and awe at our planet: its oceans and mountains, forests and deserts, wild creatures and wide skies, and the people who share it. Let it be a slow window onto the whole world, so you fall a little more in love with it, then go out and experience it fully.</p>
+
+      <h3>Why “Pale Blue”</h3>
+      <p>On 14 February 1990, at Carl Sagan’s urging, Voyager 1 turned its camera back toward home from about 6 billion kilometres (nearly 4 billion miles) away. Earth showed up as a speck less than a pixel across, caught in a band of sunlight. Sagan called it the pale blue dot.</p>
+      <blockquote>“Look again at that dot. That’s here. That’s home. That’s us.”<cite>Carl Sagan, <i>Pale Blue Dot</i> (1994)</cite></blockquote>
+      <p>Our logo is that photograph: one pale blue dot in a sunbeam. Every photo here is a closer look at that dot.</p>
+      <p class="about-links">
+        <a class="pill-link" href="https://www.planetary.org/worlds/pale-blue-dot" target="_blank" rel="noopener">Read Carl Sagan’s Pale Blue Dot</a>
+        <a class="pill-link" href="https://science.nasa.gov/mission/voyager/voyager-1s-pale-blue-dot/" target="_blank" rel="noopener">See Voyager’s photo at NASA</a>
+      </p>
+
+      <h3>Credits</h3>
       <p class="about">Photos from <a href="https://unsplash.com/?utm_source=nature_frames&amp;utm_medium=referral" target="_blank" rel="noopener">Unsplash</a>. Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>; the full forecast opens on <a href="https://www.accuweather.com/" target="_blank" rel="noopener">AccuWeather</a>. Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Settings are saved in this browser.</p>
       </section>
       </div>

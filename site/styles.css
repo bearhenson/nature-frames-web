@@ -575,6 +575,19 @@ body.controls #sleep { opacity: 1; pointer-events: auto; }
 .tabs button[aria-selected="true"] { background: rgba(255,255,255,0.2); opacity: 1; }
 .footer { flex: 0 0 auto; justify-content: flex-end; margin-top: 14px; }
 .pane .about { margin: 0; line-height: 1.5; }
+/* About: why Pale Blue exists and where the name comes from. Easy reading:
+   short lines, the serif of the heading for the tagline and Sagan's words. */
+.about-pane { max-width: 36em; font-size: 14px; line-height: 1.55; }
+.about-pane p { margin: 0 0 12px; }
+.about-pane .tagline { font: italic 400 20px/1.3 var(--serif); margin: 18px 0 10px; color: #A9D4F5; }
+.about-pane blockquote {
+  margin: 4px 0 14px; padding: 2px 0 2px 14px; border-left: 2px solid #A9D4F5;
+  font: italic 400 18px/1.4 var(--serif);
+}
+.about-pane blockquote cite { display: block; margin-top: 4px; font: 400 12.5px var(--sans); opacity: 0.7; }
+.about-pane p:not(.about-links) a { color: #A9D4F5; }
+.about-pane .about-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; }
+.about-pane .about-links a { color: #fff; white-space: normal; }
 /* The one-line menus that stand in for button bars on phones (app.js). */
 .seg-select { display: none; }
 /* A category's note, such as "(time of day & season)", wraps under its name. */
@@ -585,8 +598,8 @@ body.controls #sleep { opacity: 1; pointer-events: auto; }
 @media (max-width: 640px) {
   .panel { height: calc(100dvh - 32px); }
   .tabs { margin-top: 12px; }
-  .tabs button { font-size: 13px; padding: 8px 4px; }
-  .tabs .wide { display: none; }  /* "Zen" alone, so the four tabs fit */
+  .tabs button { flex: 1 1 auto; font-size: 13px; padding: 8px 3px; }  /* widths follow the words, so five fit */
+  .tabs .wide { display: none; }  /* "Zen" alone, so the five tabs fit */
   .panel h3 small { display: block; margin: 2px 0 0; }
   .setting.inline { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; }
   .setting.inline h3 { margin: 0; flex: 1 1 auto; min-width: 0; }

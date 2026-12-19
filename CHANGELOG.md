@@ -2,6 +2,11 @@
 
 Changes visitors can see, newest first. The site goes live from `main` with no version numbers, so entries are grouped by the day they shipped, in the [Keep a Changelog](https://keepachangelog.com) style. When you ship a change visitors will notice, add a line under today's date (start the section if it isn't there).
 
+## 2026-12-19
+
+### Added
+- The date, time and weather can fade away a few seconds after each new photo (Settings › Screen › Fade the date, time and weather), so the photo fills the screen.
+
 ## 2026-12-18
 
 ### Added

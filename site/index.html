@@ -31,7 +31,7 @@
     <button type="button" id="sleep-wake">Show photos anyway</button>
   </div>
 
-  <!-- Previous and next, at the left and right edges -->
+  <!-- Previous and next, either side of Pause / Play in the middle -->
   <button class="edge" id="prev" title="Previous photo (←)" aria-label="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
   <button class="edge" id="next" title="Next photo (→)" aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
 
@@ -88,11 +88,18 @@
 
   <div id="status" hidden></div>
 
-  <!-- Pause / Play: shown with the other options; stays while paused -->
+  <!-- Pause / Play: shown with the other options; stays while paused. The ring
+       around it fills up until the next photo while the slideshow plays. -->
   <button id="playpause" aria-label="Pause">
+    <svg class="ring" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="37"/></svg>
     <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2"/></svg>
     <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6c0 .8.9 1.3 1.6.9l10.6-6.8c.6-.4.6-1.3 0-1.7L9.6 4.3C8.9 3.9 8 4.4 8 5.2Z"/></svg>
   </button>
+
+  <!-- "Paused" / "Playing": a short badge under the button, and a small pill
+     that stays in the top-left corner while paused (as in the Mac app) -->
+  <div id="badge" aria-hidden="true"></div>
+  <div id="paused-pill" class="pill" role="status"></div>
 
   <!-- iPhone and iPad: full screen from the Home Screen -->
   <div id="fsinfo" hidden>
@@ -129,14 +136,42 @@
   <!-- Settings -->
   <div id="settings" hidden>
     <div class="panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-      <h2 id="settings-title"><img class="logo" src="logo.svg" alt="" width="28" height="28"> Pale Blue <span class="web">Web</span></h2>
-      <p class="welcome" id="welcome" hidden>Pick the categories you love, then press Start. Photos come from Unsplash and change on their own.</p>
+      <div class="panel-head">
+        <h2 id="settings-title"><img class="logo" src="logo.svg" alt="" width="28" height="28"> Pale Blue <span class="web">Web</span></h2>
+        <p class="welcome" id="welcome" hidden>Pick the categories you love, then press Start. Photos come from Unsplash and change on their own.</p>
+        <!-- Four tabs, so each part of Settings fits on a small screen -->
+        <div class="tabs" role="tablist" aria-label="Settings">
+          <button type="button" role="tab" id="tab-photos" aria-controls="pane-photos" aria-selected="true">Photos</button>
+          <button type="button" role="tab" id="tab-sound" aria-controls="pane-sound" aria-selected="false">Zen<span class="wide"> &amp; Sound</span></button>
+          <button type="button" role="tab" id="tab-screen" aria-controls="pane-screen" aria-selected="false">Screen</button>
+          <button type="button" role="tab" id="tab-favorites" aria-controls="pane-favorites" aria-selected="false">Favorites</button>
+        </div>
+      </div>
 
-      <h3>Zen mode <small>calming photos of water, greenery and wide views, a slower pace, and soothing sound</small></h3>
-      <label class="check"><input type="checkbox" id="zen"> Zen mode <small>(<a href="https://github.com/bearhenson/pale-blue/blob/main/docs/zen-mode-research.md" target="_blank" rel="noopener">why these choices?</a>)</small></label>
-      <div class="zen-sound" id="zen-sound-row">
-        <select id="zen-sound" aria-label="Zen sound"></select>
-        <input type="range" id="zen-volume" min="0" max="1" step="0.05" aria-label="Volume">
+      <div class="panel-body">
+      <!-- Photos: what shows, and how -->
+      <section class="pane" id="pane-photos" role="tabpanel" aria-labelledby="tab-photos">
+      <!-- Categories: folded to one line (what's chosen) until opened -->
+      <h3 class="fold-head">
+        <button type="button" class="fold" id="topics-toggle" aria-expanded="false" aria-controls="topics-body">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          Categories <span class="fold-summary" id="topics-summary"></span>
+        </button>
+        <button type="button" class="link-button" id="edit-topics">Edit list</button></h3>
+      <div id="topics-body" hidden>
+      <p class="topics-help">Unsplash topics · ♥ Favorites shows the photos you loved · none checked shows them all</p>
+      <p class="zen-note" id="zen-topics-note" hidden>Zen mode is on, so its calming photos play in place of these.</p>
+      <div id="topics" class="grid"></div>
+      <div class="edit-bar" id="edit-bar" hidden>
+        <small>Click ⊖ to take a category you never use off the list. ♥ Favorites always stays. Your own searches can be added again below.</small>
+        <button type="button" id="restore-topics" hidden></button>
+      </div>
+      <form class="search-row" id="search-form" hidden>
+        <input type="text" id="search-words" maxlength="60" autocomplete="off" enterkeyhint="done"
+          placeholder="Add your own: any word, such as lighthouses or foxes" aria-label="Add your own category">
+        <button type="submit">Add</button>
+        <small id="search-note" aria-live="polite"></small>
+      </form>
       </div>
 
       <h3>Time on each photo</h3>
@@ -146,53 +181,64 @@
         <span id="seconds-label"></span>
       </div>
 
-      <h3>Keep the screen awake <small>after your last mouse move or tap, then let it sleep as usual</small></h3>
-      <select id="awake"></select>
-
-      <h3>Categories <small>Unsplash topics · ♥ Favorites shows the photos you loved · none checked shows them all</small>
-        <button type="button" class="link-button" id="edit-topics">Edit list</button></h3>
-      <p class="zen-note" id="zen-topics-note" hidden>Zen mode is on, so its calming photos play in place of these.</p>
-      <div id="topics" class="grid"></div>
-      <div class="edit-bar" id="edit-bar" hidden>
-        <small>Click ⊖ to take a category you never use off the list. ♥ Favorites always stays. Your own searches can be added again below.</small>
-        <button type="button" id="restore-topics" hidden></button>
-      </div>
-      <div class="fav-transfer">
-        <button type="button" id="fav-export" title="Save your Favorites as a file, to import in the Mac app or another browser">Export ♥ Favorites</button>
-        <button type="button" id="fav-import" title="Add the Favorites from a file exported by the Mac app or another browser">Import ♥ Favorites…</button>
-        <input type="file" id="fav-file" accept=".json,application/json" hidden>
-        <small id="fav-note"></small>
+      <div class="setting inline">
+        <h3>Transition <small>how one photo gives way to the next</small></h3>
+        <div class="segmented" id="transition"></div>
       </div>
 
-      <form class="search-row" id="search-form" hidden>
-        <input type="text" id="search-words" maxlength="60" autocomplete="off" enterkeyhint="done"
-          placeholder="Add your own: any word, such as lighthouses or foxes" aria-label="Add your own category">
-        <button type="submit">Add</button>
-        <small id="search-note" aria-live="polite"></small>
-      </form>
+      <div class="setting inline">
+        <h3>Filter</h3>
+        <div class="segmented" id="filter"></div>
+      </div>
+      </section>
 
-      <h3>Hidden with 👎 <small>photos and photographers you chose not to see</small></h3>
-      <div class="hidden-row"><span id="hidden-summary"></span> <button type="button" id="unhide" hidden>Show them again</button></div>
+      <!-- Zen mode and its sound -->
+      <section class="pane" id="pane-sound" role="tabpanel" aria-labelledby="tab-sound" hidden>
+      <h3>Zen mode <small>calming photos of water, greenery and wide views, a slower pace, and soothing sound</small></h3>
+      <label class="check"><input type="checkbox" id="zen"> Zen mode <small>(<a href="https://github.com/bearhenson/pale-blue/blob/main/docs/zen-mode-research.md" target="_blank" rel="noopener">why these choices?</a>)</small></label>
 
-      <h3>Transition <small>how one photo gives way to the next</small></h3>
-      <div class="segmented" id="transition"></div>
+      <h3>Sound <small>calming sounds, made in your browser as they play</small></h3>
+      <div class="zen-sound" id="zen-sound-row">
+        <select id="zen-sound" aria-label="Sound"></select>
+        <input type="range" id="zen-volume" min="0" max="1" step="0.05" aria-label="Volume">
+      </div>
+      <label class="check sound-always"><input type="checkbox" id="sound-always"> Play it outside Zen mode too</label>
+      </section>
 
-      <h3>Filter</h3>
-      <div class="segmented" id="filter"></div>
+      <!-- The screen: awake, clock, weather, night and sleep -->
+      <section class="pane" id="pane-screen" role="tabpanel" aria-labelledby="tab-screen" hidden>
+      <div class="setting inline">
+        <h3>Keep the screen awake <small>after your last mouse move or tap, then let it sleep as usual</small></h3>
+        <select id="awake"></select>
+      </div>
 
-      <h3>Clock <small>in the corner of the screen</small></h3>
-      <div class="segmented" id="clock-style"></div>
-      <h3>Night mode <small>dims the photos and picks darker scenes, for a bedside or kitchen photo frame</small></h3>
-      <select id="night"></select>
+      <div class="setting inline">
+        <h3>Clock <small>in the corner of the screen</small></h3>
+        <div class="segmented" id="clock-style"></div>
+      </div>
 
-      <h3>Weather <small>above the clock · click or tap it for the full forecast</small></h3>
-      <div class="segmented" id="weather-style"></div>
+      <div class="setting inline">
+        <h3>Weather <small>above the clock · click or tap it for the full forecast</small></h3>
+        <div class="segmented" id="weather-style"></div>
+      </div>
       <form class="weather-place" id="weather-form">
         <input type="text" id="weather-place" placeholder="Town or city, such as Portland, Maine" autocomplete="off" spellcheck="false">
         <button type="submit">Show</button>
         <div class="segmented units" id="weather-unit"></div>
       </form>
       <small class="weather-note" id="weather-note"></small>
+
+      <h3>Fade the date, time and weather <small>they show on each new photo, then fade so the photo fills the screen</small></h3>
+      <div class="sleep-row fade-row">
+        <label class="check"><input type="checkbox" id="corner-fade"> Fade away after</label>
+        <input type="number" id="corner-seconds" min="1" max="600" step="1" inputmode="numeric" aria-label="Seconds before the date, time and weather fade">
+        <span>seconds</span>
+      </div>
+
+      <div class="setting inline">
+        <h3>Night mode <small>dims the photos and picks darker scenes, for a bedside or kitchen photo frame</small></h3>
+        <select id="night"></select>
+      </div>
 
       <h3>Sleep overnight <small>a black screen, and no photos loaded, between these times</small></h3>
       <div class="sleep-row">
@@ -201,9 +247,27 @@
         <span>to</span>
         <input type="time" id="sleep-to" aria-label="Wake at">
       </div>
+      </section>
+
+      <!-- Favorites, hidden photos, and credits -->
+      <section class="pane" id="pane-favorites" role="tabpanel" aria-labelledby="tab-favorites" hidden>
+      <h3>♥ Favorites <small>move them to the Mac app or another browser</small></h3>
+      <div class="fav-transfer">
+        <button type="button" id="fav-export" title="Save your Favorites as a file, to import in the Mac app or another browser">Export ♥ Favorites</button>
+        <button type="button" id="fav-import" title="Add the Favorites from a file exported by the Mac app or another browser">Import ♥ Favorites…</button>
+        <input type="file" id="fav-file" accept=".json,application/json" hidden>
+        <small id="fav-note"></small>
+      </div>
+
+      <h3>Hidden with 👎 <small>photos and photographers you chose not to see</small></h3>
+      <div class="hidden-row"><span id="hidden-summary"></span> <button type="button" id="unhide" hidden>Show them again</button></div>
+
+      <h3>About</h3>
+      <p class="about">Photos from <a href="https://unsplash.com/?utm_source=nature_frames&amp;utm_medium=referral" target="_blank" rel="noopener">Unsplash</a>. Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>; the full forecast opens on <a href="https://www.accuweather.com/" target="_blank" rel="noopener">AccuWeather</a>. Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Settings are saved in this browser.</p>
+      </section>
+      </div>
 
       <div class="footer">
-        <span class="about">Photos from <a href="https://unsplash.com/?utm_source=nature_frames&amp;utm_medium=referral" target="_blank" rel="noopener">Unsplash</a>. Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>; the full forecast opens on <a href="https://www.accuweather.com/" target="_blank" rel="noopener">AccuWeather</a>. Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Settings are saved in this browser.</span>
         <button id="done">Done</button>
       </div>
     </div>

@@ -7,6 +7,9 @@ Changes visitors can see, newest first. The site goes live from `main` with no v
 ### Added
 - The date, time and weather can fade away a few seconds after each new photo (Settings › Screen › Fade the date, time and weather), so the photo fills the screen.
 
+### Fixed
+- The controls now fade away a few seconds after you stop using the mouse or tapping, even while paused.
+
 ## 2026-12-18
 
 ### Added

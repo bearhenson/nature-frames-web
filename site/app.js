@@ -764,8 +764,10 @@ function activateControls() {
 }
 function hideControls(now = false) {
   clearTimeout(controlsTimer);
-  if (paused) return; // the options stay until Play is chosen
-  if (!now && (settingsOpen() || document.querySelector("#chrome:hover, #credit:hover"))) {
+  // Everything fades the same way once the mouse, keys and taps rest, even
+  // while paused (the Paused pill stays) or with the pointer on a button.
+  // Only Settings keeps the controls up.
+  if (!now && settingsOpen()) {
     controlsTimer = setTimeout(hideControls, 1000);
     return;
   }
@@ -1281,7 +1283,7 @@ stage.addEventListener("click", (e) => {
   if (e.detail > 1) return;
   clickTimer = setTimeout(() => {
     if (!$("dislike-menu").hidden) { toggleDislikeMenu(false); return; }
-    if (document.body.classList.contains("controls") && !paused && !sleeping) {
+    if (document.body.classList.contains("controls") && !sleeping) {
       document.body.classList.add("quick-fade");
       hideControls(true);
       clearTimeout(creditTimer);
@@ -1397,8 +1399,7 @@ addEventListener("touchend", (e) => {
   clearTimeout(tapTimer);
   tapTimer = setTimeout(() => {
     lastTap = null;
-    // While paused, the options stay until Play is chosen.
-    if (paused || !document.body.classList.contains("controls")) activateControls();
+    if (!document.body.classList.contains("controls")) activateControls();
     else hideControls(true);
   }, DOUBLE_TAP_MS);
 });
@@ -1454,11 +1455,7 @@ function play() {
   stage.querySelectorAll(".slide img").forEach((img) => img.getAnimations().forEach((a) => a.play()));
   keepAwake();
   schedule();
-  // A moment to see the button change, then everything fades away.
-  clearTimeout(controlsTimer);
-  controlsTimer = setTimeout(() => hideControls(true), 700);
-  clearTimeout(creditTimer);
-  creditTimer = setTimeout(() => document.body.classList.remove("credit-on"), 700);
+  activateControls(); // fades with everything else once the mouse rests
 }
 $("playpause").onclick = () => (paused ? play() : pause());
 
